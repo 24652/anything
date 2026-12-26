@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a0b0f">
 <meta name="description" content="벤치에서 메이저리그까지 — 고교 1학년 벤치 끝자리에서 시작해 KBO·MLB·국가대표·명예의 전당까지 노리는 야구 커리어 시뮬레이션 게임">
 <title>벤치에서 메이저리그까지</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <div id="app">
@@ -86,17 +86,17 @@
     <div class="headline" id="careerHeader"></div>
     <div class="ticker" aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
     <div class="tabs" id="tabs" role="tablist">
-      <button class="active" data-tab="career" data-scroll="top">홈</button>
-      <button data-tab="career" data-scroll="newsFeed">반응</button>
-      <button data-tab="career" data-scroll="seasonPanel">시즌</button>
-      <button data-tab="ability">선수</button>
-      <button data-tab="records">기록</button>
+      <button class="active" data-nav="home" data-tab="career" data-scroll="top">홈</button>
+      <button data-nav="feed" data-tab="career" data-scroll="newsFeed">반응</button>
+      <button data-nav="season" data-tab="career" data-scroll="seasonPanel">시즌</button>
+      <button data-nav="ability" data-tab="ability">선수</button>
+      <button data-nav="records" data-tab="records">기록</button>
+      <button data-nav="admin" data-tab="admin" id="navAdmin" class="hidden">관리</button>
     </div>
     <div id="tab-career" class="tabpane">
       <div class="cols">
         <div class="col-main">
           <div class="panel" id="identityPanel"></div>
-          <div class="panel hidden" id="adminPanel"></div>
           <div class="panel" id="seasonPanel"></div>
         </div>
         <div class="col-side">
@@ -120,6 +120,9 @@
       <div class="panel"><h2>커리어 하이라이트</h2><div id="legacyPanel"></div></div>
       <div class="panel"><h2>은퇴</h2><p class="muted">언제든 은퇴할 수 있습니다. 은퇴하면 통산 기록과 수상 경력을 정리한 커리어 카드와 '인생 이야기'를 만들어 드려요.</p><button class="red wide" data-action="retireAsk">은퇴 선언</button></div>
     </div>
+    <div id="tab-admin" class="tabpane hidden">
+      <div class="panel" id="adminPanel"></div>
+    </div>
   </section>
 
   <!-- ============ ENDING ============ -->
@@ -130,6 +133,6 @@
 
 <div class="modalbg" id="modalBg"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="game.js?v=3"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>
