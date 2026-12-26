@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0b0f">
+<meta name="description" content="벤치에서 발롱까지 · 야구편 — 고교 1학년 벤치 끝자리에서 시작해 KBO·MLB·국가대표·만장일치 MVP '발롱'까지 노리는 야구 커리어 시뮬레이션 게임">
+<title>벤치에서 발롱까지 · 야구편</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><div class="brandmark">⚾</div><div>BENCH TO <em>BALLON</em></div></div>
+    <div class="topright">
+      <button class="dark tiny" data-action="save">저장</button>
+      <button class="dark tiny" data-action="home">홈</button>
+    </div>
+  </header>
+
+  <!-- ============ HOME ============ -->
+  <section id="home" class="screen active">
+    <div class="hero">
+      <div class="eyebrow">FROM BENCH TO BALLON D'OR · BASEBALL</div>
+      <h1>벤치에서<br><span>발롱까지.</span> <em class="edition">야구편</em></h1>
+      <p class="lead">고교 1학년, 벤치 끝자리에서 시작합니다. 한 시즌의 활약과 선택이 쌓여 커리어가 돼요. 데뷔, 첫 홈런, 우승, 그리고 만장일치 MVP <b>'발롱'</b>까지 도전해 보세요.</p>
+      <ol class="ladder" aria-label="커리어 5단계">
+        <li>1. 벤치</li><li>2. 데뷔</li><li>3. 첫 홈런</li><li>4. 우승</li><li>5. 발롱</li>
+      </ol>
+    </div>
+    <div class="stadium" aria-hidden="true">
+      <svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13213a"/><stop offset="1" stop-color="#0e1a2c"/></linearGradient>
+          <radialGradient id="grass" cx="50%" cy="100%" r="85%"><stop offset="0" stop-color="#1d6444"/><stop offset="1" stop-color="#0d2c24"/></radialGradient>
+          <radialGradient id="lglow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3c4" stop-opacity=".85"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="600" height="260" fill="url(#sky)"/>
+        <path d="M0 22 Q300 78 600 22 L600 118 Q300 158 0 118 Z" fill="#0a1220"/>
+        <path d="M0 30 Q300 84 600 30" stroke="#1b3b48" stroke-width="2" fill="none"/>
+        <g class="glow">
+          <ellipse cx="90" cy="34" rx="70" ry="30" fill="url(#lglow)" opacity=".5"/>
+          <ellipse cx="510" cy="34" rx="70" ry="30" fill="url(#lglow)" opacity=".5"/>
+          <rect x="60" y="26" width="60" height="5" rx="2" fill="#ffeab0"/>
+          <rect x="480" y="26" width="60" height="5" rx="2" fill="#ffeab0"/>
+        </g>
+        <path d="M300 252 L52 126 Q300 44 548 126 Z" fill="url(#grass)"/>
+        <path d="M300 252 L52 126" stroke="#e6efd6" stroke-opacity=".5" stroke-width="2"/>
+        <path d="M300 252 L548 126" stroke="#e6efd6" stroke-opacity=".5" stroke-width="2"/>
+        <path d="M300 238 L150 162 L300 100 L450 162 Z" fill="#7d5b3b" opacity=".92"/>
+        <path d="M300 226 L186 163 L300 112 L414 163 Z" fill="#1d5a3c"/>
+        <ellipse cx="300" cy="176" rx="17" ry="7.5" fill="#8d6642"/>
+        <rect x="293" y="172" width="14" height="4" rx="1.5" fill="#efe9d6"/>
+        <polygon points="300,242 292,235 300,229 308,235" fill="#fff"/>
+        <polygon points="150,160 143,163 150,168 157,163" fill="#fff"/>
+        <polygon points="450,160 443,163 450,168 457,163" fill="#fff"/>
+        <polygon points="300,98 293,101 300,106 307,101" fill="#fff"/>
+        <circle class="ball" cx="270" cy="196" r="7" fill="#f7f3e6"/>
+        <path class="ball" d="M265 192 q5 4 0 8 M275 192 q-5 4 0 8" stroke="#c0392b" stroke-width="1.4" fill="none"/>
+      </svg>
+      <div class="stadiumlabel">THE ROAD TO THE BALLON</div>
+      <div class="stadiumsub">ONE PLAYER · EVERY SEASON · YOUR LEGACY</div>
+    </div>
+    <div class="panel">
+      <h2>내 커리어 슬롯</h2>
+      <p class="muted">최대 3명의 선수를 각 슬롯에 저장합니다. 진행 상황은 이 브라우저에 자동 저장돼요.</p>
+      <div class="savecards" id="saveCards"></div>
+      <button class="dark tiny" data-action="import" style="margin-top:10px">저장 파일 불러오기</button>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="ico">🎓</div><div><b>고교 → 프로 → MLB</b><p>고교 대회, KBO 신인 드래프트, 대학, 마이너리그, 1군, 그리고 메이저리그까지.</p></div></div>
+      <div class="tile"><div class="ico">🎯</div><div><b>매 시즌이 선택</b><p>스프링캠프, 시즌 중 사건, 승부처. 선택에 따라 커리어가 갈립니다.</p></div></div>
+      <div class="tile"><div class="ico">🏆</div><div><b>야구판 발롱</b><p>골든글러브·사이영상·MVP를 넘어 만장일치 MVP와 명예의 전당까지.</p></div></div>
+    </div>
+    <footer>벤치에서 발롱까지 · 야구편 — 독립 제작 야구 커리어 시뮬레이션<br>진행 데이터는 이 기기의 브라우저(localStorage)에만 저장됩니다. · <span id="verTap" class="ver">v1.0</span></footer>
+    <div class="cta-dock"><div class="cta-dock-inner"><button data-action="new">새로운 야구 인생 시작하기</button></div></div>
+  </section>
+
+  <!-- ============ CREATE ============ -->
+  <section id="create" class="screen">
+    <div id="createRoot"></div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="game" class="screen">
+    <div class="headline" id="careerHeader"></div>
+    <div class="ticker" aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
+    <div class="tabs" id="tabs">
+      <button class="active" data-tab="career">커리어</button>
+      <button data-tab="ability">능력치</button>
+      <button data-tab="records">기록실</button>
+      <button data-tab="legacy">명예</button>
+    </div>
+    <div id="tab-career" class="tabpane">
+      <div class="cols">
+        <div class="col-main">
+          <div class="panel" id="identityPanel"></div>
+          <div class="panel hidden" id="adminPanel"></div>
+          <div class="panel" id="seasonPanel"></div>
+        </div>
+        <div class="col-side">
+          <div class="panel"><h2>주요 능력치</h2><div id="miniSkills"></div></div>
+          <div class="panel"><h2>감독의 평가</h2><div id="coachPanel"></div></div>
+          <div class="panel"><h2>야구 소식</h2><div id="newsFeed"></div></div>
+        </div>
+      </div>
+    </div>
+    <div id="tab-ability" class="tabpane hidden">
+      <div class="panel"><h2>타격 능력</h2><div id="batSkills"></div></div>
+      <div class="panel"><h2>투수 능력</h2><div id="pitSkills"></div></div>
+      <div class="panel"><h2>성장 리포트</h2><div id="growthPanel"></div></div>
+      <div class="panel"><h2>집중 육성</h2><div id="focusPanel"></div></div>
+    </div>
+    <div id="tab-records" class="tabpane hidden">
+      <div class="panel"><h2>프로 통산 기록</h2><div id="careerTotals"></div></div>
+      <div class="panel"><h2>시즌별 기록</h2><div id="history"></div></div>
+    </div>
+    <div id="tab-legacy" class="tabpane hidden">
+      <div class="panel"><h2>커리어 하이라이트</h2><div id="legacyPanel"></div></div>
+      <div class="panel"><h2>은퇴</h2><p class="muted">언제든 은퇴할 수 있습니다. 은퇴하면 통산 기록과 수상 경력을 정리한 커리어 카드와 '인생 이야기'를 만들어 드려요.</p><button class="red wide" data-action="retireAsk">은퇴 선언</button></div>
+    </div>
+  </section>
+
+  <!-- ============ ENDING ============ -->
+  <section id="ending" class="screen">
+    <div id="endingRoot"></div>
+  </section>
+</div>
+
+<div class="modalbg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="game.js"></script>
+</body>
+</html>
