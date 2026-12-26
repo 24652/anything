@@ -654,7 +654,7 @@ function applyGrowth(p, cfg, share, perf) {
 }
 
 /* ================= championship series (co-written with ChatGPT, reviewed & tuned) ================= */
-function simulateSeries(teamStrength, opponentStrength, myOverall, isBatter) {
+function simulateSeries(teamStrength, opponentStrength, myOverall, isBatter, forceWin) {
   const cl = (v, mn, mx) => Math.max(mn, Math.min(mx, v));
   let myWins = 0, oppWins = 0;
   const games = [];
@@ -676,7 +676,7 @@ function simulateSeries(teamStrength, opponentStrength, myOverall, isBatter) {
   const pickHero = arr => { let h = arr[Math.floor(Math.random() * arr.length)]; let g = 0; while (h === lastHero && g++ < 6) h = arr[Math.floor(Math.random() * arr.length)]; lastHero = h; return h; };
   for (let no = 1; no <= 7; no++) {
     if (myWins === 4 || oppWins === 4) break;
-    const myWin = Math.random() < myWinChance;
+    const myWin = forceWin ? true : Math.random() < myWinChance;
     let myScore = runs(), oppScore = runs();
     if (myWin) myScore = Math.max(myScore, oppScore + 1); else oppScore = Math.max(oppScore, myScore + 1);
     if (myWin) myWins++; else oppWins++;
@@ -684,7 +684,7 @@ function simulateSeries(teamStrength, opponentStrength, myOverall, isBatter) {
     games.push({ no, score: [myScore, oppScore], hero: pickHero(pool), win: myWin });
   }
   const winner = myWins === 4 ? 'my' : 'opp';
-  const mvp = winner === 'my' && Math.random() < cl(0.22 + (myOverall - 50) * 0.008, 0.05, 0.85);
+  const mvp = winner === 'my' && (forceWin || Math.random() < cl(0.22 + (myOverall - 50) * 0.008, 0.05, 0.85));
   return { winner, myWins, oppWins, games, mvp };
 }
 function careerNickname(p) {
@@ -1167,15 +1167,7 @@ function finalizeSeason() {
   const q = p.position !== 'batter' ? simPit(p, cfg, share * (two ? 0.9 : 1)) : null;
   const perf = perfOf(b, q);
   const team = simTeam(p, cfg, share, perf);
-  let series = null;
-  if (cfg.pro && team.playoff) {
-    const poolS = (cfg.key === 'MLB' ? MLB_TEAMS : KBO_TEAMS).map(t => t[0]).filter(t => t !== p.team);
-    const oppT = pick(poolS);
-    series = simulateSeries(cfg.teamStr, teamStrength(cfg.key === 'MLB' ? 'MLB' : 'KBO', oppT), p.overall, p.position !== 'pitcher');
-    series.opp = oppT;
-    series.name = cfg.key === 'MLB' ? '월드시리즈' : '한국시리즈';
-    team.champ = series.winner === 'my';
-  }
+  const godSeason = !!(state.god && state.god.season);
   const prevOvr = p.overall;
 
   const awards = [];
@@ -1194,6 +1186,15 @@ function finalizeSeason() {
       state.god.season = false;
     }
     if (p.rookieFlag) p.rookieFlag = false;
+  }
+  let series = null;
+  if (cfg.pro && team.playoff) {
+    const poolS = (cfg.key === 'MLB' ? MLB_TEAMS : KBO_TEAMS).map(t => t[0]).filter(t => t !== p.team);
+    const oppT = pick(poolS);
+    series = simulateSeries(cfg.teamStr, teamStrength(cfg.key === 'MLB' ? 'MLB' : 'KBO', oppT), p.overall, p.position !== 'pitcher', godSeason);
+    series.opp = oppT;
+    series.name = cfg.key === 'MLB' ? '월드시리즈' : '한국시리즈';
+    team.champ = series.winner === 'my';
   }
   let champ = team.champ && cfg.pro;
   let ceremony = '';
@@ -2111,7 +2112,7 @@ function handleOp(op, ds) {
     }
   }
   else if (op === 'salary') { p.salary = 10000000; p.contract = Math.max(p.contract, 5); toast('연봉 1,000억 원 💰'); }
-  else if (op === 'callup') { if (p.phase !== 'retired') { p.phase = 'pro'; if (p.league !== 'MLB') p.league = 'KBO'; p.team = KBO_TEAMS.some(t => t[0] === p.team) || MLB_TEAMS.some(t => t[0] === p.team) ? p.team : KBO_TEAMS[0][0]; p.level = 3; p.levelName = p.league === 'MLB' ? '메이저리그' : '1군'; p.rookieFlag = true; p.contract = Math.max(p.contract, 3); toast('콜업! ' + p.levelName); } }
+  else if (op === 'callup') { if (p.phase !== 'retired') { p.phase = 'pro'; if (p.league !== 'MLB') p.league = 'KBO'; p.team = KBO_TEAMS.some(t => t[0] === p.team) || MLB_TEAMS.some(t => t[0] === p.team) ? p.team : KBO_TEAMS[0][0]; p.level = 3; p.levelName = p.league === 'MLB' ? '메이저리그' : '1군'; p.rookieFlag = true; p.contract = Math.max(p.contract, 3); if (!p.salary) p.salary = p.league === 'MLB' ? 60000 : 5000; toast('콜업! ' + p.levelName); } }
   else if (op === 'national') { p.trophies.push(`${p.year} 국가대표 · WBC 우승`); p.totals.natTitles = (p.totals.natTitles || 0) + 1; p.militaryExempt = true; story(`${p.year}년 국가대표로 태극마크를 달고 금메달을 목에 걸었다! (병역 면제)`); toast('국가대표 발탁 + 금메달! 병역 면제'); }
   else if (op === 'tMvp') { p.totals.mvp++; p.totals.awards++; p.trophies.push(`${p.year} 리그 MVP`); toast('MVP +1 👑'); }
   else if (op === 'tGg') { p.totals.gg++; p.totals.awards++; p.trophies.push(`${p.year} 골든글러브`); toast('골든글러브 +1 🧤'); }
