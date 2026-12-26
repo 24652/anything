@@ -1,4 +1,4 @@
-/* 벤치에서 발롱까지 · 야구편 — game logic (vanilla JS, no build step) */
+/* 벤치에서 메이저리그까지 — game logic (vanilla JS, no build step) */
 (() => {
 'use strict';
 
@@ -93,7 +93,7 @@ const GROWTH_TRAITS = {
   late: { name: '만개형', desc: '20대 중후반까지 꾸준히 성장합니다.' },
   steady: { name: '장수형', desc: '노화가 느려 30대에도 기량이 유지됩니다.' }
 };
-const STAGES = ['벤치', '데뷔', '첫 홈런', '우승', '발롱'];
+const STAGES = ['벤치', '주전', 'KBO', 'MLB', '명예의 전당'];
 
 /* ================= state & storage ================= */
 let slots = [null, null, null];
@@ -131,6 +131,7 @@ function toast(t) {
   el.textContent = t; el.classList.add('show');
   clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200);
 }
+function scrollTopSoon() { requestAnimationFrame(() => { window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 30); }); }
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const el = $(id); if (el) el.classList.add('active');
@@ -231,15 +232,49 @@ function makePlayer(o) {
 /* ================= stage ================= */
 function stageIndex(p) {
   const t = p.totals;
-  if (t.ballon > 0) return 4;
-  if (t.titles > 0 || t.natTitles > 0) return 3;
-  if (t.hr > 0) return 2;
-  if (t.seasons > 0 || t.games > 0) return 1;
+  if (t.ballon > 0 || legacyScore(p) >= 230) return 4;
+  if (p.phase === 'pro') return p.league === 'MLB' ? 3 : 2;
+  if (t.seasons > 0 || p.phase === 'minor' || p.phase === 'indie') return 1;
   return 0;
 }
 
 /* ================= creation ================= */
-const AVATARS = ['🧢', '⚾', '🧤', '🏏', '🥎', '🎽', '👟', '🏟️', '🐯', '🦁', '🦅', '🐉'];
+const AV_COUNT = 12;
+const AV_PALETTES = [
+  { bg: '#2f7bf6', jersey: '#e8edf7', trim: '#2f7bf6', skin: '#f3c9a3', hair: '#1d2027', style: 'short', acc: 'cap', cap: '#16233b' },
+  { bg: '#1f9d61', jersey: '#0f2c3f', trim: '#7ad6a7', skin: '#e7b68c', hair: '#2a1a10', style: 'buzz', acc: 'none', cap: '#0f2c3f' },
+  { bg: '#e07a3f', jersey: '#f5efe2', trim: '#e07a3f', skin: '#f6d2b0', hair: '#3b2415', style: 'side', acc: 'glasses', cap: '#e07a3f' },
+  { bg: '#8452d1', jersey: '#1c2230', trim: '#b99cf0', skin: '#c98f63', hair: '#12100e', style: 'curly', acc: 'none', cap: '#8452d1' },
+  { bg: '#c94f5f', jersey: '#f2f4f8', trim: '#c94f5f', skin: '#f3c9a3', hair: '#0f1116', style: 'short', acc: 'headband', cap: '#5b1620' },
+  { bg: '#1d8fa8', jersey: '#e9eef5', trim: '#1d8fa8', skin: '#a56a3f', hair: '#100d0b', style: 'buzz', acc: 'eyeblack', cap: '#0e2a33' },
+  { bg: '#c9a227', jersey: '#1b2233', trim: '#f3d27a', skin: '#f6d2b0', hair: '#6b4a1f', style: 'side', acc: 'none', cap: '#1b2233' },
+  { bg: '#4b63c9', jersey: '#f4f1ea', trim: '#4b63c9', skin: '#e7b68c', hair: '#2b1a10', style: 'curly', acc: 'none', cap: '#4b63c9' },
+  { bg: '#d9683b', jersey: '#ffffff', trim: '#d9683b', skin: '#8f5a34', hair: '#0d0b09', style: 'short', acc: 'headband', cap: '#7a2f12' },
+  { bg: '#2f9e8f', jersey: '#f0f5f4', trim: '#2f9e8f', skin: '#f3c9a3', hair: '#402b1c', style: 'side', acc: 'eyeblack', cap: '#12463f' },
+  { bg: '#b4478f', jersey: '#f5eff3', trim: '#e58ac8', skin: '#e0a97c', hair: '#1a1116', style: 'buzz', acc: 'glasses', cap: '#b4478f' },
+  { bg: '#3a6ea5', jersey: '#14233a', trim: '#8fb8ff', skin: '#f0c19a', hair: '#231912', style: 'curly', acc: 'cap', cap: '#14233a' }
+];
+function avatarSVG(i) {
+  const a = AV_PALETTES[((Number(i) || 0) % AV_COUNT + AV_COUNT) % AV_COUNT];
+  const hair = a.style === 'buzz'
+    ? `<path d="M18 26 q0 -15 14 -15 t14 15 q-3 -7 -14 -7 t-14 7z" fill="${a.hair}"/>`
+    : a.style === 'side'
+      ? `<path d="M17 27 q0 -17 15 -17 q14 0 15 15 q-10 -6 -20 -4 q-6 1 -10 6z" fill="${a.hair}"/>`
+      : a.style === 'curly'
+        ? `<path d="M17 27 q-2 -17 15 -17 q16 0 15 17 q-5 -9 -15 -9 t-15 9z" fill="${a.hair}"/><circle cx="19" cy="20" r="5" fill="${a.hair}"/><circle cx="27" cy="15" r="5.5" fill="${a.hair}"/><circle cx="37" cy="15" r="5.5" fill="${a.hair}"/><circle cx="45" cy="20" r="5" fill="${a.hair}"/>`
+        : `<path d="M18 27 q-1 -16 14 -16 t14 16 q-5 -9 -14 -9 t-14 9z" fill="${a.hair}"/>`;
+  const cap = a.acc === 'cap'
+    ? `<path d="M17 24 q0 -16 15 -16 t15 16 q-15 -6 -30 0z" fill="${a.cap}"/><path d="M30 22 q16 -3 22 4 q-11 0 -22 -1z" fill="${a.cap}"/>`
+    : '';
+  const glasses = a.acc === 'glasses'
+    ? `<rect x="22" y="26" width="8" height="5" rx="2" fill="none" stroke="#0e1116" stroke-width="1.6"/><rect x="34" y="26" width="8" height="5" rx="2" fill="none" stroke="#0e1116" stroke-width="1.6"/><path d="M30 28.5 h4" stroke="#0e1116" stroke-width="1.6"/>`
+    : '';
+  const headband = a.acc === 'headband' ? `<rect x="18" y="20" width="28" height="4" rx="2" fill="${a.trim}"/>` : '';
+  const eyeblack = a.acc === 'eyeblack' ? `<rect x="22" y="29" width="7" height="3" rx="1.5" fill="#161a20"/><rect x="35" y="29" width="7" height="3" rx="1.5" fill="#161a20"/>` : '';
+  const eyes = a.acc === 'glasses' || a.acc === 'eyeblack' ? '' : `<circle cx="26" cy="29" r="1.8" fill="#1a1d24"/><circle cx="38" cy="29" r="1.8" fill="#1a1d24"/>`;
+  const mouth = `<path d="M27 36 q5 4 10 0" stroke="#7a4a3a" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 64 64" role="img" aria-label="선수 아바타 ${i + 1}"><rect width="64" height="64" fill="${a.bg}"/><path d="M8 64 q3 -17 24 -17 t24 17 z" fill="${a.jersey}"/><path d="M26 47 l6 9 l6 -9 z" fill="${a.trim}"/><rect x="27" y="39" width="10" height="9" rx="4" fill="${a.skin}" opacity=".92"/><circle cx="32" cy="28" r="14" fill="${a.skin}"/>${hair}${cap}${headband}${eyeblack}${eyes}${glasses}${mouth}</svg>`;
+}
 const RAND_NAMES = ['김슬램', '박홈런', '이볼트', '최에이스', '정미러', '한태풍', '오타니2세', '전설준비생', '강견', '윤슬러'];
 const START_LEAGUES = [
   { id: 'kr', name: '대한민국 · KBO 고교', school: '북부고등학교' },
@@ -277,7 +312,7 @@ function genCandidate(pos) {
 function startCreate(slotIdx) {
   slot = slotIdx == null ? 0 : slotIdx;
   cd = {
-    step: 0, avatar: rnd(0, AVATARS.length - 1), name: '', number: 7, nation: '대한민국', hand: '우투우타',
+    step: 0, avatar: rnd(0, AV_COUNT - 1), name: '', number: 7, nation: '대한민국', hand: '우투우타',
     position: 'batter', role: BAT_POSITIONS[0], height: 180, weight: 75, startLeague: 'kr', school: '북부고등학교',
     style: 'balanced', candidates: [], candIdx: 0, focus: [], slot: slot
   };
@@ -293,11 +328,11 @@ function rollCandidates() {
 function rolesFor(pos) { return pos === 'pitcher' ? PIT_ROLES : pos === 'two' ? ['투타겸업'] : BAT_POSITIONS; }
 function stepAvatar() {
   const c = cd;
-  const avs = AVATARS.map((a, i) => `<button class="av ${i === c.avatar ? 'selected' : ''}" data-avpick="${i}" aria-label="아바타 ${i + 1}">${a}<small>${i + 1}</small></button>`).join('');
+  const avs = Array.from({ length: AV_COUNT }, (_, i) => `<button class="av ${i === c.avatar ? 'selected' : ''}" data-avpick="${i}" aria-label="아바타 ${i + 1}">${avatarSVG(i)}</button>`).join('');
   return `<div class="subdate">고1, 16세에서 시작해요</div>
   <div class="headline"><div class="tag">PLAYER CREATION · 1/4 · 아바타</div><h1>선수의 모습을<br>골라 주세요</h1></div>
   <div class="panel">
-    <div class="avpreview"><div class="bigav">${AVATARS[c.avatar]}</div><div><b>내 선수의 모습</b><div class="muted">등번호 ${c.number}번 · ${c.hand} · ${c.position === 'pitcher' ? '투수' : c.position === 'two' ? '투타겸업' : '야수'}</div></div></div>
+    <div class="avpreview"><div class="bigav">${avatarSVG(c.avatar)}</div><div><b>내 선수의 모습</b><div class="muted">등번호 ${c.number}번 · ${c.hand} · ${c.position === 'pitcher' ? '투수' : c.position === 'two' ? '투타겸업' : '야수'}</div></div></div>
     <div class="avgrid">${avs}</div>
   </div>`;
 }
@@ -332,9 +367,9 @@ function stepInfo() {
 }
 function stepCandidates() {
   const c = cd, cand = c.candidates[c.candIdx];
-  const keys = c.position === 'pitcher' ? PIT_KEYS : BAT_KEYS;
+  const keys = c.position === 'pitcher' ? PIT_KEYS : c.position === 'batter' ? BAT_KEYS : BAT_KEYS.concat(PIT_KEYS);
   const candHTML = c.candidates.map((x, i) => {
-    const bars = keys.map(k => `<div class="minibar"><span>${SKILL[k]}</span><div class="bar"><i style="width:${x.bat[k]}%"></i></div><strong>${x.bat[k]}</strong></div>`).join('');
+    const bars = keys.map(k => `<div class="minibar"><span>${SKILL[k]}</span><div class="bar"><i style="width:${getStat(x, k)}%"></i></div><strong>${getStat(x, k)}</strong></div>`).join('');
     return `<button class="cand ${i === c.candIdx ? 'selected' : ''}" data-cdcand="${i}">
       <div class="candtop"><b>${x.arch.name}</b><span class="ovr">${x.ovr}</span></div>
       <span class="arche">${esc(x.arch.tag)}</span>
@@ -353,7 +388,7 @@ function stepCandidates() {
 function stepFocus() {
   const c = cd, cand = c.candidates[c.candIdx];
   const focusKeys = c.position === 'batter' ? BAT_KEYS : c.position === 'pitcher' ? PIT_KEYS : BAT_KEYS.concat(PIT_KEYS);
-  const focusHTML = focusKeys.map(k => `<button class="fpill ${c.focus.includes(k) ? 'selected' : ''}" data-cdfocus="${k}">${SKILL[k]}<small>${cand.bat[k]}</small></button>`).join('');
+  const focusHTML = focusKeys.map(k => `<button class="fpill ${c.focus.includes(k) ? 'selected' : ''}" data-cdfocus="${k}">${SKILL[k]}<small>${getStat(cand, k)}</small></button>`).join('');
   const styleOpts = STYLES.map(s => `<option value="${s.id}" ${c.style === s.id ? 'selected' : ''}>${s.name} · ${s.desc}</option>`).join('');
   const slotOpts = [0, 1, 2].map(i => `<option value="${i}" ${c.slot === i ? 'selected' : ''}>커리어 슬롯 ${i + 1}${slots[i] ? ' (기존 커리어 덮어씀)' : ''}</option>`).join('');
   return `<div class="subdate">${esc(c.name || '내 선수')} · ${c.role} · ${c.hand}</div>
@@ -380,7 +415,7 @@ function renderCreate() {
   else if (c.step === 1) body = stepInfo();
   else if (c.step === 2) body = stepCandidates();
   else body = stepFocus();
-  const cta = c.step < 3 ? '다음' : '고교 야구부 입단하기 ⚾';
+  const cta = c.step === 0 ? '이 아바타로 할게요' : c.step === 1 ? '다음' : c.step === 2 ? '이 스타일로 할게요' : '선수 만들기 ⚾';
   $('createRoot').innerHTML = topbar + body + `<div class="cta-dock"><div class="cta-dock-inner"><button data-cdnext>${cta}</button></div></div>`;
 }
 function syncCreateFields() {
@@ -400,18 +435,18 @@ function cdNext() {
   syncCreateFields();
   if (!cd) return;
   if (cd.step === 1 && !cd.name.trim()) { toast('선수 이름을 입력해 주세요.'); const el = $('playerName'); if (el) el.focus(); return; }
-  if (cd.step < 3) { cd.step++; renderCreate(); window.scrollTo(0, 0); return; }
+  if (cd.step < 3) { cd.step++; renderCreate(); scrollTopSoon(); return; }
   doCreate();
 }
 function cdBack() {
   syncCreateFields();
   if (!cd) return;
-  if (cd.step > 0) { cd.step--; renderCreate(); window.scrollTo(0, 0); }
-  else { cd = null; document.body.dataset.screen = 'home'; showScreen('home'); }
+  if (cd.step > 0) { cd.step--; renderCreate(); scrollTopSoon(); }
+  else { cd = null; document.body.dataset.screen = 'home'; showScreen('home'); renderHomeSlots(); }
 }
 function cdRandom() {
   syncCreateFields();
-  cd.avatar = rnd(0, AVATARS.length - 1);
+  cd.avatar = rnd(0, AV_COUNT - 1);
   cd.name = pick(RAND_NAMES);
   cd.number = rnd(1, 99);
   cd.hand = pick(['우투우타', '우투좌타', '좌투좌타', '좌투우타']);
@@ -419,7 +454,7 @@ function cdRandom() {
   cd.weight = rnd(13, 19) * 5;
   cd.style = pick(STYLES).id;
   if (cd.step === 2) { rollCandidates(); cd.candIdx = rnd(0, 2); }
-  if (cd.step === 3) { const keys = cd.position === 'batter' ? BAT_KEYS : cd.position === 'pitcher' ? PIT_KEYS : BAT_KEYS; cd.focus = shuffle(keys).slice(0, 2); }
+  if (cd.step === 3) { const keys = cd.position === 'batter' ? BAT_KEYS : cd.position === 'pitcher' ? PIT_KEYS : BAT_KEYS.concat(PIT_KEYS); cd.focus = shuffle(keys).slice(0, 2); }
   renderCreate();
   toast('랜덤으로 채웠어요!');
 }
@@ -442,7 +477,7 @@ function finishCreate() {
     name, nation: cd.nation, hand: cd.hand, position: cd.position, role: cd.role, style: cd.style, arch: cand.arch.name,
     bat: { ...cand.bat }, pit: { ...cand.pit }, potential: cand.potential, trait: { growth: cand.trait }
   });
-  p.number = cd.number; p.avatar = AVATARS[cd.avatar]; p.height = cd.height; p.weight = cd.weight;
+  p.number = cd.number; p.avatarIdx = cd.avatar; p.height = cd.height; p.weight = cd.weight;
   p.team = cd.school; p.startLeague = cd.startLeague;
   p.overall = calcOvr(p); p.peakOvr = p.overall;
   state = { p, focus: cd.focus.slice(0, 2), pending: null, ctx: null, result: null, version: 1 };
@@ -652,7 +687,7 @@ function simulateSeries(teamStrength, opponentStrength, myOverall, isBatter) {
 function careerNickname(p) {
   const t = p.totals || {};
   const isPit = p.position === 'pitcher', isTwo = p.position === 'two';
-  if ((t.ballon || 0) > 0) return '발롱의 주인';
+  if ((t.ballon || 0) > 0) return '명예의 전당급 레전드';
   if ((t.mvp || 0) >= 3) return '리그의 왕';
   if ((t.titles || 0) >= 3) return '우승 청부사';
   if (isTwo) return '마운드와 타석의 지배자';
@@ -679,7 +714,9 @@ const REACTION_POOL = [
   { kind: 'fan', text: '{name} 폼 보소. 오늘 경기 다시 보기 각이다.' }
 ];
 function getCareerReaction(p, b, q) {
-  const tpl = REACTION_POOL[Math.floor(Math.random() * REACTION_POOL.length)];
+  const hrNow = b ? b.hr : (p.totals.hr || 0);
+  const usable = REACTION_POOL.filter(t => !(t.text.includes('{hr}') && hrNow < 5) && !(t.text.includes('{era}') && !q));
+  const tpl = usable[Math.floor(Math.random() * usable.length)] || REACTION_POOL[0];
   const vals = {
     name: p.name || '선수', team: p.team || '소속팀',
     hr: b ? b.hr : (p.totals.hr || 0),
@@ -691,7 +728,7 @@ function getCareerReaction(p, b, q) {
 
 /* ================= trainings ================= */
 const TRAININGS = {
-  bat: { label: '타격 훈련', icon: '🏏', desc: '컨택 · 파워 · 선구안', keys: ['contact', 'power', 'eye'], who: ['batter', 'two'] },
+  bat: { label: '타격 훈련', icon: '⚾', desc: '컨택 · 파워 · 선구안', keys: ['contact', 'power', 'eye'], who: ['batter', 'two'] },
   speed: { label: '주루·수비 훈련', icon: '🧤', desc: '주력 · 수비 · 클러치', keys: ['speed', 'field', 'clutch'], who: ['batter', 'two'] },
   pitch: { label: '불펜 피칭', icon: '⚾', desc: '구속 · 제어 · 제구', keys: ['velo', 'control'], who: ['pitcher', 'two'] },
   arsenal: { label: '변화구 연마', icon: '🌀', desc: '변화구 · 무브먼트 · 위기관리', keys: ['break', 'movement', 'command'], who: ['pitcher', 'two'] },
@@ -1018,9 +1055,9 @@ function startSeason() {
   const cfg = seasonCfg(p);
   const diff = p.overall - cfg.par + (p.coachTrust - 50) * 0.12;
   let base;
-  if (p.phase === 'school') base = clamp(0.70 + diff * 0.04, 0.35, 0.97);
-  else if (p.phase === 'college') base = clamp(0.70 + diff * 0.04, 0.30, 0.97);
-  else if (p.phase === 'indie' || p.phase === 'minor') base = clamp(0.62 + diff * 0.035, 0.25, 0.97);
+  if (p.phase === 'school') base = clamp(0.50 + diff * 0.04, 0.25, 0.97);
+  else if (p.phase === 'college') base = clamp(0.55 + diff * 0.04, 0.25, 0.97);
+  else if (p.phase === 'indie' || p.phase === 'minor') base = clamp(0.58 + diff * 0.035, 0.25, 0.97);
   else base = clamp(0.55 + diff * 0.035, 0.08, 0.99);
   const share = clamp(base * (0.9 + Math.random() * 0.15), 0.05, 1);
   state.ctx = { ...cfg, year: p.year, age: p.age, share, camp: null, eventText: null, eventOutcome: null, clutch: null, clutchResult: null, clutchMod: 0, injuryNote: '' };
@@ -1066,7 +1103,7 @@ function timelineHTML() {
 function campOptions(p) {
   const opts = [];
   if (p.position !== 'pitcher') {
-    opts.push({ id: 'camp_bat', title: '🏏 타격 집중 캠프', desc: '컨택 · 파워 · 선구안 성장', keys: ['contact', 'power', 'eye'], text: '스프링캠프 내내 배팅 케이지를 드나들었다. 방망이의 궤도가 달라졌다.' });
+    opts.push({ id: 'camp_bat', title: '⚾ 타격 집중 캠프', desc: '컨택 · 파워 · 선구안 성장', keys: ['contact', 'power', 'eye'], text: '스프링캠프 내내 배팅 케이지를 드나들었다. 방망이의 궤도가 달라졌다.' });
     opts.push({ id: 'camp_speed', title: '🧤 주루·수비 캠프', desc: '주력 · 수비 · 클러치 성장', keys: ['speed', 'field', 'clutch'], text: '수비 드릴과 주루 훈련을 반복했다. 그라운드가 좁게 느껴진다.' });
   }
   if (p.position !== 'batter') {
@@ -1163,7 +1200,7 @@ function finalizeSeason() {
       : '마지막 아웃카운트! 경기가 끝났습니다! 드디어 정상에 섰습니다! 이 순간을 위해 달려온 모든 시간이 오늘 보상받습니다!';
   }
   if (awards.some(a => a.mega)) {
-    ceremony = '모든 기자단의 선택이 한 사람에게 모였습니다. 만장일치! 올 시즌 최고의 선수, 그리고 야구의 새로운 전설! 발롱의 주인공입니다!';
+    ceremony = '모든 기자단의 선택이 한 사람에게 모였습니다. 만장일치! 올 시즌 최고의 선수, 그리고 야구의 새로운 전설! 명예의 전당이 기다립니다!';
   }
   if (cfg.pro && gr0(prevOvr) >= 80 && p.age <= 32 && (p.year - 2026) % 4 === 0) {
     const winP = clamp(0.22 + (prevOvr - 80) * 0.02, 0.1, 0.55);
@@ -1234,7 +1271,7 @@ function finalizeSeason() {
 
   // news & story triggers
   if (b && b.hr > 0 && !p.trophies.includes('첫 홈런')) { p.trophies.push('첫 홈런'); story(`${yearNow}년, 프로/아마추어 무대에서 첫 홈런을 때렸다.`); }
-  if (awards.some(a => a.mega)) { story(`${yearNow}년, 만장일치 MVP '발롱'을 수상했다!`); news(`👑 ${p.name}, 만장일치 MVP '발롱' 수상!`, 'news'); }
+  if (awards.some(a => a.mega)) { story(`${yearNow}년, 만장일치 MVP를 수상했다!`); news(`👑 ${p.name}, 만장일치 MVP 수상!`, 'news'); }
   if (champ) news(`🏆 ${p.team}, ${cfg.key === 'MLB' ? '월드시리즈' : '한국시리즈'} 우승!`, 'news');
 
   // progression by phase
@@ -1282,9 +1319,9 @@ function finalizeSeason() {
 function gr0(x) { return x; }
 function roleLabel(share) {
   if (share >= 0.9) return '핵심 선수';
-  if (share >= 0.78) return '주전 선수';
+  if (share >= 0.75) return '주전 선수';
   if (share >= 0.58) return '준주전';
-  if (share >= 0.35) return '백업 경쟁';
+  if (share >= 0.42) return '백업 경쟁';
   return '벤치 멤버';
 }
 function tryPromote(p, cfg, ovr, r) {
@@ -1331,14 +1368,14 @@ const FAN_DRIPS = [
   '"저 선수가 우리 팀이라고요? 계약서 다시 확인해 주세요."',
   '"홈런 하나 쳤을 뿐인데 벌써 동상 위치 정하는 중."',
   '"FA 대박 나면 팬들에게 치킨 한 번 쏘는 거 맞죠?"',
-  '"만장일치 MVP? 이건 그냥 야구계의 발롱이다."'
+  '"만장일치 MVP? 이건 그냥 야구계의 전설이다."'
 ];
 function makeReactions(p, cfg, b, q, awards, team, champ, share) {
   const out = [];
   const nm = p.name;
   const perf = perfOf(b, q);
   if (awards.some(a => a.mega)) {
-    out.push({ kind: 'media', text: `"[속보] ${nm}, 만장일치 MVP '발롱' 수상… 역대급 시즌"` });
+    out.push({ kind: 'media', text: `"[속보] ${nm}, 만장일치 MVP 수상… 역대급 시즌"` });
     out.push({ kind: 'fan', text: `커뮤니티: "이건 뭐 반박 불가네 ㅋㅋ 전원 1위"` });
   } else if (awards.some(a => a.n === '리그 MVP' || a.n === '사이영상' || a.n === '최동원상')) {
     out.push({ kind: 'media', text: `"${nm}, ${cfg.label} 최고의 선수로 우뚝" … 개인상 휩쓸어` });
@@ -1515,28 +1552,28 @@ function legacyScore(p) {
 }
 function endingTier(p) {
   const s = legacyScore(p), t = p.totals;
-  if (t.ballon >= 1 || s >= 230) return { name: '발롱', en: "BALLON CLASS", desc: '만장일치 MVP. 시대를 대표하는 단 한 명. 벤치 끝자리에서 시작한 소년이 마침내 야구의 정점에 섰다.' };
-  if (s >= 140) return { name: '전설의 이름', en: 'LEGEND', desc: '우승과 수상으로 역사에 남은 선수. 은퇴 후 영구 결번이 유력하다.' };
-  if (s >= 80) return { name: '리그의 지배자', en: 'LEAGUE DOMINATOR', desc: '리그를 대표하는 정상급 선수. MVP 트로피가 커리어를 증명한다.' };
-  if (s >= 40) return { name: '프로의 자존심', en: 'PRO PRIDE', desc: '꾸준히 그라운드를 지킨 성실한 선수. 1군 무대를 밟았다.' };
-  if (s >= 18) return { name: '2군 레전드', en: 'FUTURES LEGEND', desc: '퓨처스리그에서 이름을 날렸지만 1군 벽을 넘지 못했다.' };
+  if (t.ballon >= 1 || s >= 230) return { name: '명예의 전당', en: 'HALL OF FAME', desc: '만장일치 MVP에 빛나는 전설. 벤치 끝자리에서 시작한 소년이 마침내 야구의 전당에 이름을 새겼다.' };
+  if (s >= 140) return { name: 'MLB 올스타', en: 'MLB ALL-STAR', desc: '세계 최고 무대에서 통하는 선수. 올스타 무대가 어울리는 이름이다.' };
+  if (s >= 80) return { name: '리그 지배자', en: 'LEAGUE DOMINATOR', desc: '리그를 대표하는 정상급 선수. MVP 트로피가 커리어를 증명한다.' };
+  if (s >= 40) return { name: 'KBO 주전', en: 'KBO STARTER', desc: '1군 무대를 꾸준히 지킨 주전 선수. 팬들이 이름을 외친다.' };
+  if (s >= 18) return { name: '2군 스타', en: 'FUTURES STAR', desc: '퓨처스리그에서 이름을 날렸지만 1군 벽을 넘지 못했다.' };
   return { name: '벤치 워머', en: 'BENCH WARMER', desc: '기회를 기다렸지만 크게 빛나지 못한 선수. 그래도 야구는 인생의 일부로 남았다.' };
 }
 function endingProgress(p) {
   const s = legacyScore(p);
-  const tiers = [[18, '2군 레전드'], [40, '프로의 자존심'], [80, '리그의 지배자'], [140, '전설의 이름'], [230, '발롱']];
+  const tiers = [[18, '2군 스타'], [40, 'KBO 주전'], [80, '리그 지배자'], [140, 'MLB 올스타'], [230, '명예의 전당']];
   for (const [n, name] of tiers) if (s < n) return { next: name, need: n - s };
   return { next: null, need: null };
 }
 function buildShareText(p) {
   const t = p.totals, tr = endingTier(p);
   const lines = [];
-  lines.push(`⚾ 벤치에서 발롱까지 · 야구편 — ${p.name}의 야구 인생`);
+  lines.push(`⚾ 벤치에서 메이저리그까지 — ${p.name}의 야구 인생`);
   lines.push(`최종 등급: ${tr.name} (레거시 ${legacyScore(p)}점)`);
   lines.push(`최고 오버롤 ${p.peakOvr} · 프로 ${t.seasons}시즌 · ${t.games}경기`);
   if (t.ab > 0) lines.push(`타자: 타율 ${f3(t.h / t.ab)} · ${t.h}안타 · ${t.hr}홈런 · ${t.rbi}타점 · ${t.sb}도루`);
   if (t.ip > 0) lines.push(`투수: ${t.w}승 ${t.l}패 · ERA ${(t.er * 9 / t.ip).toFixed(2)} · ${t.so}탈삼진 · ${t.sv}세이브`);
-  lines.push(`수상: MVP ${t.mvp} · 사이영/최동원 ${t.cy} · 골든글러브/실버슬러거 ${t.gg} · 올스타 ${t.allstar} · 우승 ${t.titles} · 만장일치 MVP(발롱) ${t.ballon}`);
+  lines.push(`수상: MVP ${t.mvp} · 사이영/최동원 ${t.cy} · 골든글러브/실버슬러거 ${t.gg} · 올스타 ${t.allstar} · 우승 ${t.titles} · 만장일치 MVP ${t.ballon}`);
   return lines.join('\n');
 }
 
@@ -1594,29 +1631,30 @@ function fmtSkillBar(label, v, isFocus) {
 }
 function renderHeader() {
   const p = state.p;
-  $('careerHeader').innerHTML = `<div class="tag">BENCH TO BALLON D'OR · BASEBALL CAREER</div>
+  $('careerHeader').innerHTML = `<div class="tag">BENCH TO THE MAJORS · BASEBALL CAREER</div>
     <h1>${esc(p.name)}의 야구 인생</h1>
     <p>${esc(p.nation)} · ${esc(p.hand)} · ${p.age}세 · ${p.year} 시즌 · ${esc(phaseName(p))}</p>`;
 }
 function renderIdentity() {
   const p = state.p;
-  const icon = p.avatar || (p.position === 'pitcher' ? '⚾' : p.position === 'two' ? '🌟' : '🧤');
+  const icon = p.avatarIdx != null ? avatarSVG(p.avatarIdx) : (p.position === 'pitcher' ? '⚾' : p.position === 'two' ? '🌟' : '🧤');
   const typeLbl = p.position === 'two' ? '투타겸업' : p.position === 'pitcher' ? '투수' : '야수';
   const numTxt = p.number != null ? ' · #' + p.number : '';
   const contractTxt = p.phase === 'pro' || p.phase === 'minor'
     ? (p.contract > 0 ? `계약 ${p.contract}년 · ${moneyText(p, p.salary)}` : '계약 협상 중') : '아마추어';
   const si = stageIndex(p);
-  const ladder = STAGES.map((s, i) => `<li class="${i <= si ? 'on' : ''}">${i + 1}. ${s}</li>`).join('');
+  const ladder = STAGES.map((s, i) => `<li class="${i <= si ? 'on' : ''}">${esc(s)}</li>`).join('');
   $('identityPanel').innerHTML = `
     <div class="identity">
       <div class="avatar">${icon}</div>
-      <div><h2>${esc(p.name)}${numTxt}</h2><p>${esc(p.team)} · ${esc(p.role)} · ${contractTxt}</p><p>${p.height ? p.height + 'cm · ' + p.weight + 'kg · ' : ''}성장 유형 ${GROWTH_TRAITS[p.trait.growth].name} · 잠재력 ${p.potential}</p></div>
+      <div class="idinfo"><h2>${esc(p.name)}${numTxt}</h2><p>${esc(p.team)} · ${esc(p.role)} · ${contractTxt}</p><p>${p.height ? p.height + 'cm · ' + p.weight + 'kg · ' : ''}잠재력 ${p.potential}</p></div>
       <div class="rating"><b id="ovrBadge">${p.overall}</b><small>OVERALL</small></div>
     </div>
     <div class="pills">
-      <span class="pill gold">${typeLbl} · ${esc(p.role)}</span>
+      <span class="pill gold">${typeLbl === p.role ? typeLbl : typeLbl + ' · ' + esc(p.role)}</span>
       <span class="pill">${esc(p.phase === 'pro' ? (p.league === 'MLB' ? 'MLB' : 'KBO 1군') : p.league)}</span>
       <span class="pill">${esc(phaseName(p))}</span>
+      <span class="pill">${GROWTH_TRAITS[p.trait.growth].name}</span>
       <span class="pill ${p.fatigue > 65 ? 'red' : 'green'}">피로 ${Math.round(p.fatigue)}</span>
       <span class="pill">컨디션 ${Math.round(p.condition)}</span>
     </div>
@@ -1651,7 +1689,7 @@ function renderCoach() {
   const potLbl = p.potential >= 90 ? '특급 유망주' : p.potential >= 84 ? '상위 유망주' : p.potential >= 78 ? '성장형 선수' : '노력형 선수';
   $('coachPanel').innerHTML = `
     <div class="row"><span>감독 신뢰도</span><strong>${p.coachTrust}/100</strong></div>
-    <div class="row"><span>팀 내 입지</span><strong>${p.phase === 'pro' || p.phase === 'minor' ? roleLabel(estimateShare(p)) : (p.phase === 'school' || p.phase === 'college' ? '주전 경쟁' : '—')}</strong></div>
+    <div class="row"><span>팀 내 입지</span><strong>${p.phase === 'route' || p.phase === 'retired' ? '—' : roleLabel(estimateShare(p))}</strong></div>
     <div class="row"><span>잠재력 평가</span><strong>${potLbl}</strong></div>
     <div class="row"><span>성장 유형</span><strong>${GROWTH_TRAITS[p.trait.growth].name}</strong></div>
     <p class="muted">${coachComment(p)}</p>`;
@@ -1660,16 +1698,17 @@ function estimateShare(p) {
   const cfg = seasonCfg(p);
   const diff = p.overall - cfg.par + (p.coachTrust - 50) * 0.12;
   if (p.phase === 'pro') return clamp(0.55 + diff * 0.035, 0.08, 1);
-  if (p.phase === 'minor' || p.phase === 'indie') return clamp(0.62 + diff * 0.035, 0.25, 1);
-  return clamp(0.70 + diff * 0.04, 0.35, 0.97);
+  if (p.phase === 'minor' || p.phase === 'indie') return clamp(0.58 + diff * 0.035, 0.25, 1);
+  if (p.phase === 'college') return clamp(0.55 + diff * 0.04, 0.25, 0.97);
+  return clamp(0.50 + diff * 0.04, 0.25, 0.97);
 }
 function renderNews() {
   const p = state.p;
   $('newsFeed').innerHTML = p.news.length ? p.news.slice(0, 8).map(n =>
     `<div class="news ${n.kind === 'fan' ? 'fan' : ''}"><time>${n.year} · ${n.age}세</time><p>${esc(n.msg)}</p></div>`).join('')
     : '<p class="muted">아직 소식이 없습니다.</p>';
-  const tick = p.news.length ? p.news.slice(0, 4).map(n => esc(n.msg)).join('  ·  ') : '담담한 시즌이 시작됩니다';
-  $('tickerTrack').innerHTML = `<b>속보</b>  ${tick}  ·  `;
+  const el = $('tickerTrack');
+  if (el) { el.textContent = p.news.length ? ('속보 · ' + p.news[0].msg) : '시즌 시작을 기다리는 중'; el.title = p.news.length ? p.news[0].msg : ''; }
 }
 function renderAbilityTab() {
   const p = state.p;
@@ -1700,14 +1739,14 @@ function renderRecordsTab() {
     <div class="row"><span>이닝 · 탈삼진 · 세이브</span><strong>${c.ip.toFixed(1)} · ${c.so} · ${c.sv}</strong></div>
     <div class="row"><span>MVP · 사이영/최동원 · GG</span><strong>${c.mvp} · ${c.cy} · ${c.gg}</strong></div>
     <div class="row"><span>올스타 · 신인왕 · 우승</span><strong>${c.allstar} · ${c.roy} · ${c.titles}</strong></div>
-    <div class="row"><span>만장일치 MVP(발롱)</span><strong>${c.ballon}</strong></div>`;
+    <div class="row"><span>만장일치 MVP</span><strong>${c.ballon}</strong></div>`;
   $('history').innerHTML = p.hist.length ? p.hist.slice().reverse().map(h => `<div class="row"><span>${h.year} · ${esc(h.level)}<br><small>${esc(h.team)} · ${h.wins}승 ${h.losses}패</small><br><small>${esc(h.summary)}${h.awards.length ? ' · ' + esc(h.awards.join(' ')) : ''}</small></span><strong>OVR ${h.ovr}</strong></div>`).join('') : '<p class="muted">아직 시즌 기록이 없습니다.</p>';
 }
 function statBox(v, l) { return `<div class="stat"><b>${v}</b><small>${l}</small></div>`; }
 function renderLegacyTab() {
   const p = state.p, c = p.totals, sc = legacyScore(p), tr = endingTier(p), pg = endingProgress(p);
   $('legacyPanel').innerHTML = `
-    <div class="stats">${statBox(sc, '레거시 점수')}${statBox(c.mvp, 'MVP')}${statBox(c.ballon, '발롱(만장일치)')}</div>
+    <div class="stats">${statBox(sc, '레거시 점수')}${statBox(c.mvp, 'MVP')}${statBox(c.ballon, '만장일치 MVP')}</div>
     <div class="row"><span>현재 등급</span><strong>${tr.name}</strong></div>
     <div class="row"><span>다음 등급까지</span><strong>${pg.next ? `${pg.next} (${pg.need}점 남음)` : '최고 등급'}</strong></div>
     <div class="row"><span>최고 종합 능력</span><strong>${p.peakOvr}</strong></div>
@@ -1933,7 +1972,7 @@ function renderEnding() {
       </div>
       ${batted ? `<div class="endinggrid"><div><b>${avg}</b><small>통산 타율</small></div><div><b>${t.hr}</b><small>홈런</small></div><div><b>${t.rbi}</b><small>타점</small></div><div><b>${t.sb}</b><small>도루</small></div></div>` : ''}
       ${pitched ? `<div class="endinggrid"><div><b>${t.w}</b><small>승</small></div><div><b>${era}</b><small>ERA</small></div><div><b>${t.so}</b><small>탈삼진</small></div><div><b>${t.sv}</b><small>세이브</small></div></div>` : ''}
-      <div class="awards">${awardsAll.length ? awardsAll.map(a => `<span class="award ${/만장일치|발롱|명예의 전당/.test(a) ? 'mega' : ''}">${esc(a)}</span>`).join('') : '<span class="muted">트로피 없음</span>'}</div>
+      <div class="awards">${awardsAll.length ? awardsAll.map(a => `<span class="award ${/만장일치|명예의 전당|월드시리즈/.test(a) ? 'mega' : ''}">${esc(a)}</span>`).join('') : '<span class="muted">트로피 없음</span>'}</div>
       <h3>인생 이야기</h3>
       <div class="storyline">${p.story.map(s => `<div class="sy">${s.year} · ${s.age}세</div><p>${esc(s.text)}</p>`).join('')}</div>
       <div class="actions">
@@ -1943,7 +1982,7 @@ function renderEnding() {
       <button class="dark wide" data-action="home">홈으로</button>
       <textarea id="shareBox" class="hidden" readonly></textarea>
     </div>
-    <p class="muted center">BENCH TO BALLON D'OR · BASEBALL EDITION</p>
+    <p class="muted center">BENCH TO THE MAJORS · BASEBALL EDITION</p>
   </div>`;
   $('endingRoot').innerHTML = h;
 }
@@ -2041,7 +2080,7 @@ function handleOp(op) {
   else if (op === 'tMvp') { p.totals.mvp++; p.totals.awards++; p.trophies.push(`${p.year} 리그 MVP`); toast('MVP +1 👑'); }
   else if (op === 'tGg') { p.totals.gg++; p.totals.awards++; p.trophies.push(`${p.year} 골든글러브`); toast('골든글러브 +1 🧤'); }
   else if (op === 'tTitle') { p.totals.titles++; p.trophies.push(`${p.year} 우승`); toast('우승 +1 🏆'); }
-  else if (op === 'tBallon') { p.totals.ballon++; p.totals.awards++; p.trophies.push(`${p.year} 만장일치 MVP (발롱)`); story(`${p.year}년, 만장일치 MVP '발롱'을 수상했다!`); toast('발롱(만장일치 MVP) +1 👑'); }
+  else if (op === 'tBallon') { p.totals.ballon++; p.totals.awards++; p.trophies.push(`${p.year} 만장일치 MVP`); story(`${p.year}년, 만장일치 MVP를 수상했다!`); toast('만장일치 MVP +1 👑'); }
   p.overall = calcOvr(p); p.peakOvr = Math.max(p.peakOvr, p.overall);
   save(); renderGame();
 }
@@ -2068,7 +2107,7 @@ function renderAdminPanel() {
   <div class="oppicks"><button data-op="callup">1군 / MLB 콜업</button><button data-op="national">국가대표 발탁 + 금메달</button></div>
   <h3>트로피 즉시 추가</h3><div class="oppicks">
     <button data-op="tMvp">MVP +1</button><button data-op="tGg">골든글러브 +1</button>
-    <button data-op="tTitle">우승 +1</button><button data-op="tBallon">발롱(만장일치 MVP) +1</button>
+    <button data-op="tTitle">우승 +1</button><button data-op="tBallon">만장일치 MVP +1</button>
   </div>`;
 }
 
@@ -2118,7 +2157,7 @@ function handleClick(e) {
   const newslot = e.target.closest('[data-newslot]');
   if (newslot) { startCreate(Number(newslot.dataset.newslot)); return; }
   const tabBtn = e.target.closest('#tabs button');
-  if (tabBtn) { tab = tabBtn.dataset.tab; renderGame(); return; }
+  if (tabBtn) { tab = tabBtn.dataset.tab; renderGame(); scrollTopSoon(); return; }
   // creation controls
   if (e.target.closest('[data-cdback]')) { cdBack(); return; }
   if (e.target.closest('[data-cdnext]')) { cdNext(); return; }

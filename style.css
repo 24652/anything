@@ -1,4 +1,4 @@
-/* 벤치에서 발롱까지 · 야구편 — dark sleek mobile-first styles */
+/* 벤치에서 메이저리그까지 — dark sleek mobile-first styles */
 :root{
   --bg:#0a0b0f; --card:#181b22; --card2:#222630; --inset:#232733; --edge:rgba(255,255,255,.08);
   --text:#f3f5f8; --muted:#8b93a2; --blue:#2f7bf6; --blue-d:#1d5fd4; --blue-l:#8fb8ff;
@@ -11,8 +11,9 @@ body{
   margin:0; color:var(--text); font-size:15px;
   font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
   background:radial-gradient(ellipse at 50% -10%,#151d2e 0,#0a0b0f 55%);
-  min-height:100vh; padding-bottom:calc(env(safe-area-inset-bottom) + 96px); line-height:1.5;
+  min-height:100vh; padding-bottom:calc(env(safe-area-inset-bottom) + 150px); line-height:1.5;
 }
+html{scroll-padding-top:70px}
 button,input,select{font:inherit}
 button{
   cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
@@ -174,15 +175,16 @@ footer{text-align:center; padding:22px 0 8px; color:#5f6776; font-size:10.5px; l
 .avpreview{display:flex; align-items:center; gap:14px; background:var(--inset); border-radius:16px; padding:14px}
 .avpreview .bigav{width:68px; height:68px; border-radius:18px; display:grid; place-items:center; font-size:38px; background:linear-gradient(135deg,#2f7bf6,#1a3f8f)}
 
-.cta-dock{position:fixed; left:0; right:0; bottom:0; z-index:35; padding:10px 16px calc(12px + env(safe-area-inset-bottom));
-  background:linear-gradient(180deg,rgba(10,11,15,0),rgba(10,11,15,.92) 35%);}
+.cta-dock{position:fixed; left:0; right:0; bottom:0; z-index:35; padding:12px 16px calc(14px + env(safe-area-inset-bottom));
+  background:#0a0b0f; border-top:1px solid var(--edge); box-shadow:0 -12px 28px rgba(0,0,0,.6);}
 .cta-dock-inner{max-width:508px; margin:auto}
 .cta-dock button{width:100%; padding:17px; font-size:16.5px; border-radius:16px; box-shadow:0 8px 22px rgba(47,123,246,.35)}
 
 /* game screen */
 .ticker{overflow:hidden; margin:8px 0 2px; border:1px solid var(--edge); border-radius:12px; background:var(--card); height:34px; display:flex; align-items:center}
-.ticker-track{white-space:nowrap; display:inline-block; padding-left:100%; font-size:11.5px; color:#b9c3d4; animation:ticker 26s linear infinite; will-change:transform}
+.ticker-track{white-space:nowrap; display:block; width:100%; padding:0 12px; font-size:12px; color:#b9c3d4; overflow:hidden; text-overflow:ellipsis}
 .ticker-track b{color:var(--blue-l)}
+.ticker > .ticker-track{line-height:34px}
 @keyframes ticker{from{transform:translateX(0)} to{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){.ticker-track{animation:none; padding-left:12px} .stadium .ball,.stadium .glow{animation:none}}
 
@@ -325,3 +327,14 @@ footer{text-align:center; padding:22px 0 8px; color:#5f6776; font-size:10.5px; l
 .finalebox .score{font-family:var(--mono); font-size:28px; font-weight:900; color:#ffe3a1}
 .finalebox .vs{font-size:12.5px; color:#c7d2e2; margin-top:4px}
 .finalebox p{font-size:12.5px; color:#e3d9bf; margin:8px 0 2px}
+
+.avatar{padding:0; overflow:hidden; background:#162033}
+.avatar svg{width:100%; height:100%; display:block}
+.av{padding:0; overflow:hidden}
+.av svg{width:100%; height:100%; display:block}
+.bigav{padding:0; overflow:hidden}
+.bigav svg{width:100%; height:100%; display:block}
+.idinfo{min-width:0}
+.idinfo p{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ladder{font-size:10.5px}
+.ladder li{padding:4px 8px; font-size:10.5px}
