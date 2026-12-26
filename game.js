@@ -255,8 +255,20 @@ const AV_PALETTES = [
   { bg: '#b4478f', jersey: '#f5eff3', trim: '#e58ac8', skin: '#e0a97c', hair: '#1a1116', style: 'buzz', acc: 'glasses', cap: '#b4478f' },
   { bg: '#3a6ea5', jersey: '#14233a', trim: '#8fb8ff', skin: '#f0c19a', hair: '#231912', style: 'curly', acc: 'cap', cap: '#14233a' }
 ];
+const LEGACY_AVATARS = ['🧢', '⚾', '🧤', '🏏', '🥎', '🎽', '👟', '🏟️', '🐯', '🦁', '🦅', '🐉'];
+function resolveAvatarIdx(v) {
+  if (typeof v === 'number' && Number.isFinite(v)) return ((Math.trunc(v) % AV_COUNT) + AV_COUNT) % AV_COUNT;
+  const s = String(v == null ? '' : v).trim();
+  if (/^[+-]?\d+(\.\d+)?$/.test(s)) return ((Math.trunc(Number(s)) % AV_COUNT) + AV_COUNT) % AV_COUNT;
+  const li = LEGACY_AVATARS.indexOf(s);
+  if (li >= 0) return li % AV_COUNT;
+  let h = 5381;
+  for (let k = 0; k < s.length; k++) h = (((h << 5) + h) ^ s.charCodeAt(k)) >>> 0;
+  return s ? (h % AV_COUNT) : 0;
+}
 function avatarSVG(i) {
-  const a = AV_PALETTES[((Number(i) || 0) % AV_COUNT + AV_COUNT) % AV_COUNT];
+  const idx = resolveAvatarIdx(i);
+  const a = AV_PALETTES[idx];
   const hair = a.style === 'buzz'
     ? `<path d="M18 26 q0 -15 14 -15 t14 15 q-3 -7 -14 -7 t-14 7z" fill="${a.hair}"/>`
     : a.style === 'side'
@@ -274,7 +286,7 @@ function avatarSVG(i) {
   const eyeblack = a.acc === 'eyeblack' ? `<rect x="22" y="29" width="7" height="3" rx="1.5" fill="#161a20"/><rect x="35" y="29" width="7" height="3" rx="1.5" fill="#161a20"/>` : '';
   const eyes = a.acc === 'glasses' || a.acc === 'eyeblack' ? '' : `<circle cx="26" cy="29" r="1.8" fill="#1a1d24"/><circle cx="38" cy="29" r="1.8" fill="#1a1d24"/>`;
   const mouth = `<path d="M27 36 q5 4 10 0" stroke="#7a4a3a" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
-  return `<svg viewBox="0 0 64 64" role="img" aria-label="선수 아바타 ${i + 1}"><rect width="64" height="64" fill="${a.bg}"/><path d="M8 64 q3 -17 24 -17 t24 17 z" fill="${a.jersey}"/><path d="M26 47 l6 9 l6 -9 z" fill="${a.trim}"/><rect x="27" y="39" width="10" height="9" rx="4" fill="${a.skin}" opacity=".92"/><circle cx="32" cy="28" r="14" fill="${a.skin}"/>${hair}${cap}${headband}${eyeblack}${eyes}${glasses}${mouth}</svg>`;
+  return `<svg viewBox="0 0 64 64" role="img" aria-label="선수 아바타 ${idx + 1}"><rect width="64" height="64" fill="${a.bg}"/><path d="M8 64 q3 -17 24 -17 t24 17 z" fill="${a.jersey}"/><path d="M26 47 l6 9 l6 -9 z" fill="${a.trim}"/><rect x="27" y="39" width="10" height="9" rx="4" fill="${a.skin}" opacity=".92"/><circle cx="32" cy="28" r="14" fill="${a.skin}"/>${hair}${cap}${headband}${eyeblack}${eyes}${glasses}${mouth}</svg>`;
 }
 const RAND_NAMES = ['김슬램', '박홈런', '이볼트', '최에이스', '정미러', '한태풍', '오타니2세', '전설준비생', '강견', '윤슬러'];
 const START_LEAGUES = [
@@ -654,6 +666,60 @@ function applyGrowth(p, cfg, share, perf) {
 }
 
 /* ================= championship series (co-written with ChatGPT, reviewed & tuned) ================= */
+const SERIES_HEROES = {
+  bat: {
+    win: [
+      '결정적인 적시타! 승리의 주인공은 바로 당신이다.',
+      '극적인 장타! 관중석이 들썩였다.',
+      '마지막 타석에서 해결사 본능을 보여줬다.',
+      '9회말 2사 만루 — 끝내기 적시타가 터졌다!',
+      '상대 마무리를 무너뜨린 한 방!',
+      '담장을 넘어가는 투런포! 경기 흐름을 바꿨다.',
+      '우중간을 가르는 2루타! 주자가 홈을 밟았다.',
+      '3루 도루 성공! 상대 배터리를 완전히 흔들었다.',
+      '스퀴즈 번트 성공! 몸을 던진 플레이가 결승점을 불러왔다.',
+      '초구를 통타한 좌월 솔로포! 스코어보드가 바뀐다.'
+    ],
+    lose: [
+      '아쉬운 한 방. 다음 경기에서 반격을 노린다.',
+      '끝까지 추격했지만 승부를 뒤집지 못했다.',
+      '타구가 유격수 정면으로 향했다.',
+      '풀카운트 승부 끝에 헛스윙 삼진.',
+      '병살타… 흐름이 끊겼다.',
+      '파울성 타구가 1루수 글러브에 들어갔다.',
+      '우익수에게 미끄러지는 호수비를 당했다.',
+      '대타로 교체됐다. 벤치에서 아쉽게 지켜봤다.',
+      '주루 도중 견제 아웃. 흐름을 끊겼다.',
+      '경계인 3루 주자를 불러들이는 땅볼 아웃.'
+    ]
+  },
+  pit: {
+    win: [
+      '위기에서 삼진을 잡아내며 승리를 지켰다!',
+      '마운드를 지배한 완벽한 투구였다.',
+      '마지막 아웃카운트까지 집중력을 잃지 않았다.',
+      '9회 2사 만루에서 바깥쪽 변화구로 헛스윙 삼진!',
+      '최고 구속 직구로 헛스윙! 경기 종료!',
+      '유격수 병살 유도로 이닝을 정리했다!',
+      '낮게 떨어지는 변화구 — 땅볼 아웃!',
+      '7회 1사 만루에서 삼진 두 개로 위기를 탈출했다!',
+      '오프스피드 피치가 배트를 헛돌게 했다!',
+      '커브가 스트라이크존을 가르며 3루 주자를 묶었다!'
+    ],
+    lose: [
+      '아쉬운 한 점. 다음 등판에서 되돌려주겠다.',
+      '상대 방망이에 살짝 걸렸다.',
+      '제구가 흔들리며 밀어내기 볼넷을 내줬다.',
+      '볼넷으로 흐름을 내준 뒤 아쉽게 실점.',
+      '중전 적시타를 맞으며 무너졌다.',
+      '높은 공이 통타당해 장타를 허용했다.',
+      '도루를 허용한 뒤 후속 적시타로 한 점을 내줬다.',
+      '변화구가 가운데로 몰리며 희생플라이를 내줬다.',
+      '수비 실책이 겹치며 흐름이 넘어갔다.',
+      '투구 수가 늘며 제구가 급격히 흔들렸다.'
+    ]
+  }
+};
 function simulateSeries(teamStrength, opponentStrength, myOverall, isBatter, forceWin) {
   const cl = (v, mn, mx) => Math.max(mn, Math.min(mx, v));
   let myWins = 0, oppWins = 0;
@@ -662,30 +728,53 @@ function simulateSeries(teamStrength, opponentStrength, myOverall, isBatter, for
   const playerBonus = (myOverall - 66) * 0.004;
   const myWinChance = cl(0.5 + strengthDiff * 2.4 + playerBonus, 0.18, 0.82);
   const runs = () => { let r = 0; for (let i = 0; i < 9; i++) if (Math.random() < 0.36) r++; return Math.min(r, 11); };
-  const heroes = {
-    bat: {
-      win: ['결정적인 적시타! 승리의 주인공은 바로 당신이다.', '극적인 장타! 관중석이 들썩였다.', '마지막 타석에서 해결사 본능을 보여줬다.', '9회말 2사 만루 — 끝내기 적시타가 터졌다!', '상대 마무리를 무너뜨린 한 방!', '담장을 넘어가는 투런포! 경기 흐름을 바꿨다.', '우중간을 가르는 2루타! 주자가 홈을 밟았다.'],
-      lose: ['아쉬운 한 방. 다음 경기에서 반격을 노린다.', '끝까지 추격했지만 승부를 뒤집지 못했다.', '타구가 유격수 정면으로 향했다.', '풀카운트 승부 끝에 헛스윙 삼진.', '병살타… 흐름이 끊겼다.', '파울성 타구가 1루수 글러브에 들어갔다.']
-    },
-    pit: {
-      win: ['위기에서 삼진을 잡아내며 승리를 지켰다!', '마운드를 지배한 완벽한 투구였다.', '마지막 아웃카운트까지 집중력을 잃지 않았다.', '9회 2사 만루에서 바깥쪽 변화구로 헛스윙 삼진!', '최고 구속 직구로 헛스윙! 경기 종료!', '유격수 병살 유도로 이닝을 정리했다!', '낮게 떨어지는 변화구 — 땅볼 아웃!'],
-      lose: ['아쉬운 한 점. 다음 등판에서 되돌려주겠다.', '상대 방망이에 살짝 걸렸다.', '제구가 흔들리며 밀어내기 볼넷을 내줬다.', '볼넷으로 흐름을 내준 뒤 아쉽게 실점.', '중전 적시타를 맞으며 무너졌다.', '높은 공이 통타당해 장타를 허용했다.']
-    }
+  // per-series shuffled bags: each highlight line is used at most once in a series
+  const src = SERIES_HEROES[isBatter ? 'bat' : 'pit'];
+  const bags = { win: shuffle(src.win.slice()), lose: shuffle(src.lose.slice()) };
+  const pickHero = kind => {
+    if (!bags[kind].length) bags[kind] = shuffle(src[kind].slice());
+    return bags[kind].pop();
   };
-  let lastHero = '';
-  const pickHero = arr => { let h = arr[Math.floor(Math.random() * arr.length)]; let g = 0; while (h === lastHero && g++ < 6) h = arr[Math.floor(Math.random() * arr.length)]; lastHero = h; return h; };
   for (let no = 1; no <= 7; no++) {
     if (myWins === 4 || oppWins === 4) break;
     const myWin = forceWin ? true : Math.random() < myWinChance;
     let myScore = runs(), oppScore = runs();
     if (myWin) myScore = Math.max(myScore, oppScore + 1); else oppScore = Math.max(oppScore, myScore + 1);
     if (myWin) myWins++; else oppWins++;
-    const pool = heroes[isBatter ? 'bat' : 'pit'][myWin ? 'win' : 'lose'];
-    games.push({ no, score: [myScore, oppScore], hero: pickHero(pool), win: myWin });
+    games.push({ no, score: [myScore, oppScore], hero: pickHero(myWin ? 'win' : 'lose'), win: myWin });
   }
   const winner = myWins === 4 ? 'my' : 'opp';
   const mvp = winner === 'my' && (forceWin || Math.random() < cl(0.22 + (myOverall - 50) * 0.008, 0.05, 0.85));
   return { winner, myWins, oppWins, games, mvp };
+}
+function seriesNum(v) { return (v === null || v === undefined || v === '') ? NaN : Number(v); }
+// Repair saved/legacy series objects: backfill my/oppW from games, and guarantee no repeated highlight line inside a series.
+function sanitizeFinal(f, isBatter) {
+  if (!f || typeof f !== 'object') return f;
+  const raw = Array.isArray(f.games) ? f.games : [];
+  const pool = SERIES_HEROES[isBatter ? 'bat' : 'pit'];
+  const used = { win: new Set(), lose: new Set() };
+  const spare = { win: shuffle(pool.win.slice()), lose: shuffle(pool.lose.slice()) };
+  const games = raw.map((g, i) => {
+    if (!g || typeof g !== 'object') return g;
+    const kind = g.win ? 'win' : 'lose';
+    let h = g.hero;
+    const prevH = i > 0 && raw[i - 1] ? raw[i - 1].hero : null;
+    if (!h || used[kind].has(h) || h === prevH) {
+      let cand = spare[kind].find(x => !used[kind].has(x));
+      if (!cand) { const base = pool[kind][i % pool[kind].length]; cand = base + ' (하이라이트 ' + (i + 1) + ')'; }
+      h = cand;
+    }
+    used[kind].add(h);
+    return h === g.hero ? g : { ...g, hero: h };
+  });
+  f.games = games;
+  const w = games.filter(g => g && g.win).length, l = games.filter(g => g && !g.win).length;
+  let my = seriesNum(f.my); if (!Number.isFinite(my)) my = seriesNum(f.myW); if (!Number.isFinite(my)) my = games.length ? w : NaN;
+  let opp = seriesNum(f.oppW); if (!Number.isFinite(opp)) opp = seriesNum(f.oppWins); if (!Number.isFinite(opp)) opp = games.length ? l : NaN;
+  if (Number.isFinite(my)) f.my = my;
+  if (Number.isFinite(opp)) f.oppW = opp;
+  return f;
 }
 function careerNickname(p) {
   const t = p.totals || {};
@@ -1169,21 +1258,28 @@ function finalizeSeason() {
   const team = simTeam(p, cfg, share, perf);
   const godSeason = !!(state.god && state.god.season);
   const prevOvr = p.overall;
+  const yearNow = p.year, ageNow = p.age;
 
   const awards = [];
   if (cfg.pro) {
-    evaluateAwards(p, cfg, b, q, team, ctx.clutchMod).forEach(a => awards.push(a));
-    if (state.god && state.god.season) {
+    if (godSeason) {
+      /* 신계 시즌: 정규 성적을 전설급으로 덮어쓰고 전 부문 수상 + 스윕 우승 */
       if (b) { b.avg = 0.412; b.h = Math.round(b.ab * 0.412); b.hr = 62; b.rbi = 158; b.sb = Math.max(b.sb, 40); b.r = 132; b.obp = 0.520; b.slg = 0.850; b.ops = 1.370; }
       if (q) { q.era = 1.21; q.w = 22; q.l = 1; q.so = 255; q.sv = Math.max(q.sv, 45); q.whip = 0.78; q.ip = Math.max(q.ip, 186); q.er = Math.round(q.era * q.ip / 9); }
       team.wins = Math.round(cfg.games * 0.69); team.losses = cfg.games - team.wins; team.wpct = 0.69; team.playoff = true; team.champ = true;
+      const ggN = cfg.key === 'MLB' ? '실버슬러거' : '골든글러브';
+      const cyN = cfg.key === 'MLB' ? '사이영상' : '최동원상';
       const want = [];
-      if (b) want.push('타격왕', '홈런왕', '타점왕', '도루왕', '골든글러브', '올스타 선정', '리그 MVP');
-      if (q) want.push('평균자책점왕', '다승왕', '탈삼진왕', '세이브왕', (cfg.key === 'MLB' ? '사이영상' : '최동원상'), '골든글러브', '올스타 선정', '리그 MVP');
-      want.forEach(n => { if (!awards.some(a => a.n === n)) awards.push({ n, icon: '🏆' }); });
-      if (!awards.some(a => a.mega)) { awards.push({ n: '만장일치 MVP', icon: '👑', mega: true }); p.totals.ballon = (p.totals.ballon || 0) + 1; }
-      if (p.rookieFlag && !awards.some(a => a.n === '신인왕')) awards.push({ n: '신인왕', icon: '🌱' });
+      if (b) want.push(['타격왕', '🪶'], ['홈런왕', '💥'], ['타점왕', '🧾'], ['도루왕', '💨'], [ggN, '🧤'], ['올스타 선정', '⭐'], ['리그 MVP', '👑']);
+      if (q) want.push(['평균자책점왕', '📉'], ['다승왕', '🅦'], ['탈삼진왕', '🔥'], ['세이브왕', '🔒'], [cyN, '🏆'], [ggN, '🧤'], ['올스타 선정', '⭐'], ['리그 MVP', '👑']);
+      want.forEach(([n, icon]) => { if (!awards.some(a => a.n === n)) { awards.push({ n, icon, mega: false }); p.totals.awards++; } });
+      awards.push({ n: '만장일치 MVP', icon: '👑', mega: true });
+      p.totals.awards++; p.totals.ballon = (p.totals.ballon || 0) + 1;
+      if (p.rookieFlag) awards.push({ n: '신인왕', icon: '🌱', mega: false });
+      p.godSeasons = (p.godSeasons || 0) + 1;
       state.god.season = false;
+    } else {
+      evaluateAwards(p, cfg, b, q, team, ctx.clutchMod).forEach(a => awards.push(a));
     }
     if (p.rookieFlag) p.rookieFlag = false;
   }
@@ -1232,6 +1328,7 @@ function finalizeSeason() {
       champ: series.winner === 'my', mvp: series.mvp, games: series.games,
       hero: (series.games[series.games.length - 1] || {}).hero || ''
     };
+    sanitizeFinal(final, p.position !== 'pitcher');
     if (final.mvp) { p.trophies.push(`${yearNow} ${final.name} MVP`); p.totals.wsMvp = (p.totals.wsMvp || 0) + 1; }
   }
   // injury note from events
@@ -1256,7 +1353,6 @@ function finalizeSeason() {
     });
   }
 
-  const yearNow = p.year, ageNow = p.age;
   const levelLabel = phaseName(p);
   // history summary
   let sum = '';
@@ -1274,7 +1370,7 @@ function finalizeSeason() {
     teamWins: team.wins, teamLosses: team.losses, playoff: team.playoff, champ, shareLabel: roleLabel(share), share,
     b, q, awards: awardNames, awardObjs: awards, growth: gr, prevOvr, newOvr: gr.after,
     camp: ctx.camp, eventText: ctx.eventText, eventOutcome: ctx.eventOutcome, clamp: ctx.clutchResult,
-    injuryNote, reactions, summary: sum, ceremony, samsung, nationalNote, final,
+    injuryNote, reactions, summary: sum, ceremony, samsung, nationalNote, final, godSeason,
     needRoute: false, routeFallback: null, routeOutcome: null, fa: false, faOffers: null,
     posting: false, trade: false, tradeOffers: null, retirePrompt: false
   };
@@ -1393,7 +1489,8 @@ function makeReactions(p, cfg, b, q, awards, team, champ, share) {
     out.push({ kind: 'media', text: `"${nm}, ${cfg.label} 최고의 선수로 우뚝" … 개인상 휩쓸어` });
     out.push({ kind: 'fan', text: '커뮤니티: "이 정도면 다음 시즌 연봉 두 배 각"' });
   } else if (awards.length) {
-    out.push({ kind: 'media', text: `"${nm} ${awards[0].replace(/^[^\s]+\s/, '')} 차지" — 해냈다!` });
+    const aw0 = String((awards[0] && (awards[0].n || awards[0])) || '').replace(/^[^\s]+\s/, '');
+    out.push({ kind: 'media', text: `"${nm} ${aw0} 차지" — 해냈다!` });
     out.push({ kind: 'fan', text: '커뮤니티: "이제 이 선수 모르면 간첩이다"' });
   } else if (champ) {
     out.push({ kind: 'media', text: `"${p.team} 우승의 숨은 주역 ${nm}" — 묵묵히 제 몫을 해냈다` });
@@ -1599,16 +1696,72 @@ function renderHomeSlots() {
     <button data-load="${i}">이어하기</button></div>` :
     `<div class="savecard empty"><div><b>슬롯 ${i + 1}</b><small>비어 있음</small></div><button class="dark" data-newslot="${i}">새 선수</button></div>`).join('');
 }
+/* ================= legacy save migration (v1 → v4.2) ================= */
+const DEFAULT_TOTALS = { seasons: 0, games: 0, ab: 0, h: 0, hr: 0, rbi: 0, r: 0, sb: 0, bb: 0, ip: 0, er: 0, w: 0, l: 0, so: 0, sv: 0, awards: 0, mvp: 0, cy: 0, gg: 0, allstar: 0, titles: 0, roy: 0, ballon: 0, natTitles: 0 };
+const BOGUS_MSG_RE = [/0홈런 폭발/, /(^|[^\d])0승\s*[!！]/, /(^|[^\d])0승\s*돌파/, /\bNaN\b/, /\bundefined\b/, /\{(name|team|hr|avg|era|w)\}/];
+function cleanLegacyText(s) { return typeof s === 'string' ? s.replace(/🏏/g, '⚾') : s; }
+function isBogusMsg(s) { return typeof s === 'string' && BOGUS_MSG_RE.some(re => re.test(s)); }
+function scrubLegacyStrings(obj, seen) {
+  if (obj == null || typeof obj !== 'object' || seen.has(obj)) return;
+  seen.add(obj);
+  for (const k of Object.keys(obj)) {
+    const v = obj[k];
+    if (typeof v === 'string') obj[k] = cleanLegacyText(v);
+    else if (v && typeof v === 'object') scrubLegacyStrings(v, seen);
+  }
+}
+function normalizeLegacyState(st) {
+  if (!st || !st.p) return st;
+  const p = st.p;
+  // v1 stored an emoji string in p.avatar (no avatarIdx); v2+ stores 0–11 in p.avatarIdx
+  const avSrc = p.avatarIdx != null ? p.avatarIdx : (p.avatar != null ? p.avatar : p.name);
+  p.avatarIdx = resolveAvatarIdx(avSrc);
+  delete p.avatar;
+  if (!p.totals || typeof p.totals !== 'object') p.totals = {};
+  Object.keys(DEFAULT_TOTALS).forEach(k => { if (!Number.isFinite(Number(p.totals[k]))) p.totals[k] = DEFAULT_TOTALS[k]; });
+  if (!Array.isArray(p.hist)) p.hist = [];
+  if (!Array.isArray(p.news)) p.news = [];
+  if (!Array.isArray(p.story)) p.story = [];
+  if (!Array.isArray(p.trophies)) p.trophies = [];
+  if (!p.bat || typeof p.bat !== 'object') p.bat = {};
+  if (!p.pit || typeof p.pit !== 'object') p.pit = {};
+  BAT_KEYS.forEach(k => { if (!Number.isFinite(Number(p.bat[k]))) p.bat[k] = 45; });
+  PIT_KEYS.forEach(k => { if (!Number.isFinite(Number(p.pit[k]))) p.pit[k] = 45; });
+  if (!p.trait || !GROWTH_TRAITS[p.trait.growth]) p.trait = { growth: 'normal' };
+  if (!Number.isFinite(Number(p.peakOvr)) || !Number(p.peakOvr)) p.peakOvr = Number.isFinite(Number(p.overall)) ? Number(p.overall) : 0;
+  if (!Number.isFinite(Number(p.overall))) p.overall = calcOvr(p);
+  // text repair: cricket bat emoji → baseball; drop bogus legacy ticker/reaction lines
+  scrubLegacyStrings(st, new Set());
+  p.news = p.news.filter(n => n && typeof n.msg === 'string' && !isBogusMsg(n.msg));
+  p.story = p.story.filter(s => s && typeof s.text === 'string' && !isBogusMsg(s.text));
+  p.trophies = p.trophies.filter(t => typeof t === 'string' && !isBogusMsg(t));
+  p.hist.forEach(h => {
+    if (!h) return;
+    if (!Array.isArray(h.awards)) h.awards = h.awards ? [String(h.awards)] : [];
+    h.awards = h.awards.filter(a => !isBogusMsg(a));
+    if (h.summary && isBogusMsg(h.summary)) h.summary = '출전 기록 없음';
+    if (h.b && !Number.isFinite(Number(h.b.hr))) h.b.hr = 0;
+  });
+  if (st.result) {
+    if (Array.isArray(st.result.awards)) st.result.awards = st.result.awards.filter(a => !isBogusMsg(a));
+    if (st.result.summary && isBogusMsg(st.result.summary)) st.result.summary = '';
+    if (st.result.final) st.result.final = sanitizeFinal(st.result.final, p.position !== 'pitcher');
+  }
+  if (!st.god || typeof st.god !== 'object') st.god = { season: false, noAging: false, injuryImmune: false };
+  st.god.season = !!st.god.season; st.god.noAging = !!st.god.noAging; st.god.injuryImmune = !!st.god.injuryImmune;
+  if (st.pending && st.pending.kind === 'clutchDone') st.pending.shown = true;
+  st.version = 2;
+  return st;
+}
 function loadSlot(i) {
   const s = slots[i];
   if (!s || !s.state) { toast('저장된 커리어가 없습니다.'); return; }
-  slot = i; state = s.state;
+  slot = i; state = normalizeLegacyState(s.state);
   if (!state.focus) state.focus = ['contact', 'power'];
   if (!state.god) state.god = { season: false, noAging: false, injuryImmune: false };
   if (adminDefault) state.admin = true; else if (state.admin == null) state.admin = false;
-  if (!state.p.totals.ballon) { /* tolerant for older saves */ }
-  if (state.pending && state.pending.kind === 'clutchDone') state.pending.shown = true;
   renderGame(); showScreen('game');
+  save(); // persist migration (avatarIdx, cleaned text, defaults) back to localStorage
   toast(`${state.p.name}의 커리어를 불러왔습니다.`);
 }
 function exportSave() {
@@ -1629,8 +1782,9 @@ function importSave() {
       try {
         const data = JSON.parse(rd.result); const s = data.save || data;
         if (!s.p || !s.p.name) throw new Error('bad');
-        slot = clamp(Number(data.slot) || 0, 0, 2); state = s;
+        slot = clamp(Number(data.slot) || 0, 0, 2); state = normalizeLegacyState(s);
         if (!state.focus) state.focus = ['contact', 'power'];
+        if (adminDefault) state.admin = true; else if (state.admin == null) state.admin = false;
         renderGame(); showScreen('game'); save(); toast('커리어를 불러왔습니다.');
       } catch (e) { toast('올바른 백업 파일이 아닙니다.'); }
     };
@@ -1651,28 +1805,35 @@ function renderHeader() {
 }
 function renderIdentity() {
   const p = state.p;
-  const icon = p.avatarIdx != null ? avatarSVG(p.avatarIdx) : (p.position === 'pitcher' ? '⚾' : p.position === 'two' ? '🌟' : '🧤');
+  const icon = avatarSVG(p.avatarIdx != null ? p.avatarIdx : (p.avatar != null ? p.avatar : p.name));
   const typeLbl = p.position === 'two' ? '투타겸업' : p.position === 'pitcher' ? '투수' : '야수';
   const numTxt = p.number != null ? ' · #' + p.number : '';
   const contractTxt = p.phase === 'pro' || p.phase === 'minor'
     ? (p.contract > 0 ? `계약 ${p.contract}년 · ${moneyText(p, p.salary)}` : '계약 협상 중') : '아마추어';
   const si = stageIndex(p);
   const ladder = STAGES.map((s, i) => `<li class="${i <= si ? 'on' : ''}">${esc(s)}</li>`).join('');
+  const phaseTxt = phaseName(p);
+  const leagueTxt = p.phase === 'pro' ? (p.league === 'MLB' ? 'MLB' : 'KBO 1군') : p.league;
+  const pillTxts = [leagueTxt, phaseTxt].filter((v, i, a) => v && a.indexOf(v) === i).map(esc);
+  const pillHtml = pillTxts.map(t => `<span class="pill">${t}</span>`).join('');
   $('identityPanel').innerHTML = `
     <div class="identity">
       <div class="avatar">${icon}</div>
-      <div class="idinfo"><h2>${esc(p.name)}${numTxt}</h2><p>${esc(p.team)} · ${esc(p.role)} · ${contractTxt}</p><p>${p.height ? p.height + 'cm · ' + p.weight + 'kg · ' : ''}잠재력 ${p.potential}</p></div>
+      <div class="idinfo"><h2>${esc(p.name)}${numTxt}</h2><p>${esc(p.team)} · ${esc(p.role)}</p><p>${contractTxt}</p></div>
       <div class="rating"><b id="ovrBadge">${p.overall}</b><small>OVERALL</small></div>
     </div>
     <div class="pills">
       <span class="pill gold">${typeLbl === p.role ? typeLbl : typeLbl + ' · ' + esc(p.role)}</span>
-      <span class="pill">${esc(p.phase === 'pro' ? (p.league === 'MLB' ? 'MLB' : 'KBO 1군') : p.league)}</span>
-      <span class="pill">${esc(phaseName(p))}</span>
+      ${pillHtml}
       <span class="pill">${GROWTH_TRAITS[p.trait.growth].name}</span>
       <span class="pill ${p.fatigue > 65 ? 'red' : 'green'}">피로 ${Math.round(p.fatigue)}</span>
       <span class="pill">컨디션 ${Math.round(p.condition)}</span>
     </div>
     <ol class="ladder ladderdot" aria-label="커리어 단계">${ladder}</ol>
+    <div class="kvlist idrows">
+      ${p.height ? `<div class="kv"><span>키 · 몸무게</span><b>${p.height}cm · ${p.weight}kg</b></div>` : ''}
+      <div class="kv"><span>잠재력</span><b>${p.potential}</b></div>
+    </div>
     <div class="stats">
       <div class="stat"><b>${p.fame}</b><small>팬 인기</small></div>
       <div class="stat"><b>${p.coachTrust}</b><small>감독 신뢰도</small></div>
@@ -1718,11 +1879,13 @@ function estimateShare(p) {
 }
 function renderNews() {
   const p = state.p;
-  $('newsFeed').innerHTML = p.news.length ? p.news.slice(0, 8).map(n =>
+  const feed = p.news.filter(n => n && n.msg && !isBogusMsg(n.msg));
+  $('newsFeed').innerHTML = feed.length ? feed.slice(0, 8).map(n =>
     `<div class="news ${n.kind === 'fan' ? 'fan' : ''}"><time>${n.year} · ${n.age}세</time><p>${esc(n.msg)}</p></div>`).join('')
     : '<p class="muted">아직 소식이 없습니다.</p>';
   const el = $('tickerTrack');
-  if (el) { el.textContent = p.news.length ? ('속보 · ' + p.news[0].msg) : '시즌 시작을 기다리는 중'; el.title = p.news.length ? p.news[0].msg : ''; }
+  const tick = feed.length ? cleanLegacyText(feed[0].msg) : '';
+  if (el) { el.textContent = tick ? ('속보 · ' + tick) : '시즌 시작을 기다리는 중'; el.title = tick; }
 }
 function renderAbilityTab() {
   const p = state.p;
@@ -1742,32 +1905,45 @@ function renderRecordsTab() {
   const p = state.p, c = p.totals;
   const avg = c.ab ? f3(c.h / c.ab) : '—';
   const era = c.ip ? (c.er * 9 / c.ip).toFixed(2) : '—';
-  const best = p.hist.reduce((a, h) => (!a || h.ovr > a.ovr ? h : a), null);
+  const best = p.hist.reduce((a, h) => (!a || (h && h.ovr > a.ovr) ? h : a), null);
   const bestSeason = best ? `${best.year} (${best.level} · OVR ${best.ovr})` : '—';
-  const clubs = {};
-  p.hist.forEach(h => { clubs[h.team] = (clubs[h.team] || 0) + 1; });
+  const clubs = {}; p.hist.forEach(h => { if (h && h.team) clubs[h.team] = (clubs[h.team] || 0) + 1; });
   const clubEntries = Object.entries(clubs).sort((a, b) => b[1] - a[1]);
   const maxC = clubEntries.length ? clubEntries[0][1] : 1;
-  const clubBars = clubEntries.length ? '<h3 style="margin-top:14px">뛰었던 구단</h3>' + clubEntries.map(([n, k]) => `<div class="clubbar"><div class="cbhead"><span>${esc(n)}</span><b>${k}시즌</b></div><div class="cbtrack"><i style="width:${Math.round(k / maxC * 100)}%"></i></div></div>`).join('') : '';
-  $('careerTotals').innerHTML = `
-    <div class="stats">
-      ${statBox(c.seasons, '프로 시즌')}${statBox(c.games, '출장 경기')}${statBox(c.awards, '수상 횟수')}
-    </div>
-    <div class="row"><span>통산 타율</span><strong>${avg}</strong></div>
-    <div class="row"><span>안타 · 홈런 · 타점</span><strong>${c.h} · ${c.hr} · ${c.rbi}</strong></div>
-    <div class="row"><span>득점 · 도루 · 볼넷</span><strong>${c.r} · ${c.sb} · ${c.bb}</strong></div>
-    <div class="row"><span>투수 승패 · ERA</span><strong>${c.w}승 ${c.l}패 · ${era}</strong></div>
-    <div class="row"><span>이닝 · 탈삼진 · 세이브</span><strong>${c.ip.toFixed(1)} · ${c.so} · ${c.sv}</strong></div>
-    <div class="row"><span>MVP · 사이영/최동원 · GG</span><strong>${c.mvp} · ${c.cy} · ${c.gg}</strong></div>
-    <div class="row"><span>올스타 · 신인왕 · 우승</span><strong>${c.allstar} · ${c.roy} · ${c.titles}</strong></div>
-    <div class="row"><span>만장일치 MVP</span><strong>${c.ballon}</strong></div>
-    <div class="row"><span>등번호</span><strong>#${p.number != null ? p.number : '-'}</strong></div>
-    <div class="row"><span>최고 능력치</span><strong>${p.peakOvr}</strong></div>
-    <div class="row"><span>최고의 시즌</span><strong>${bestSeason}</strong></div>
-    <div class="row"><span>국가대표 우승</span><strong>${c.natTitles || 0}회</strong></div>
-    <div class="row"><span>최고 연봉</span><strong>${p.maxSalary ? moneyText(p, p.maxSalary) : (p.salary ? moneyText(p, p.salary) : '—')}</strong></div>
-    ${clubBars}`;
-  $('history').innerHTML = p.hist.length ? p.hist.slice().reverse().map(h => `<div class="row"><span>${h.year} · ${esc(h.level)}<br><small>${esc(h.team)} · ${h.wins}승 ${h.losses}패</small><br><small>${esc(h.summary)}${h.awards.length ? ' · ' + esc(h.awards.join(' ')) : ''}</small></span><strong>OVR ${h.ovr}</strong></div>`).join('') : '<p class="muted">아직 시즌 기록이 없습니다.</p>';
+  const maxSal = p.maxSalary || p.salary || 0;
+  const row = (k, v) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+  // Card 1 — 커리어 기록
+  const lines = [];
+  lines.push(row('등번호', p.number != null ? '#' + p.number : '—'));
+  lines.push(row('최고 능력치', `${p.peakOvr}`));
+  lines.push(row('최고의 시즌', bestSeason));
+  lines.push(row('프로 시즌', `${c.seasons}시즌 · ${c.games}경기`));
+  lines.push(row('우승', `${c.titles}회`));
+  lines.push(row('개인상', `MVP ${c.mvp} · GG ${c.gg} · 올스타 ${c.allstar}`));
+  lines.push(row('국가대표 우승', `${c.natTitles || 0}회`));
+  if (c.ab) lines.push(row('통산 타격', `${avg} · ${c.hr}홈런 · ${c.rbi}타점`));
+  if (c.ip) lines.push(row('통산 투구', `${c.w}승 ${c.l}패 · ERA ${era} · ${c.so}탈삼진`));
+  lines.push(row('최고 연봉', maxSal ? moneyText(p, maxSal) : '—'));
+  $('careerTotals').innerHTML = `<div class="kvlist">${lines.join('')}</div>`;
+
+  // Card 2 — 뛰었던 구단
+  const recClubs = $('recClubs'), recClubsPanel = $('recClubsPanel');
+  if (recClubs) recClubs.innerHTML = clubEntries.length
+    ? `<div class="kv"><span>총 구단</span><b>${clubEntries.length}곳</b></div>` + clubEntries.map(([n, k]) =>
+        `<div class="clubbar"><div class="cbhead"><span>${esc(n)}</span><b>${k}시즌</b></div><div class="cbtrack"><i style="width:${Math.round(k / maxC * 100)}%"></i></div></div>`).join('')
+    : '<p class="muted">아직 뛴 구단이 없습니다.</p>';
+  if (recClubsPanel) recClubsPanel.classList.toggle('hidden', !clubEntries.length);
+
+  // Card 3 — 수상 내역
+  const aw = Array.from(new Set(p.trophies || [])).filter(t => typeof t === 'string' && !isBogusMsg(t));
+  const recAwards = $('recAwards'), recAwardsPanel = $('recAwardsPanel');
+  if (recAwards) recAwards.innerHTML = aw.length
+    ? `<div class="kv"><span>총 수상</span><b>${aw.length}개</b></div><div class="awards">${aw.map(a => `<span class="award ${/만장일치|명예의 전당|월드시리즈|한국시리즈|WBC/.test(a) ? 'mega' : ''}">${esc(a)}</span>`).join('')}</div>`
+    : '<p class="muted">아직 수상 내역이 없습니다.</p>';
+  if (recAwardsPanel) recAwardsPanel.classList.toggle('hidden', !aw.length);
+
+  // 시즌별 기록
+  $('history').innerHTML = p.hist.length ? p.hist.slice().reverse().map(h => h ? `<div class="hrow"><div class="hrtop"><b>${h.year} · ${esc(h.level)}</b><span>OVR ${h.ovr}</span></div><small>${esc(h.team)} · ${h.wins}승 ${h.losses}패 · ${esc(h.summary)}</small>${h.awards.length ? `<div class="awards">${h.awards.map(a => `<span class="award">${esc(a)}</span>`).join('')}</div>` : ''}</div>` : '').join('') : '<p class="muted">아직 시즌 기록이 없습니다.</p>';
 }
 function statBox(v, l) { return `<div class="stat"><b>${v}</b><small>${l}</small></div>`; }
 function renderLegacyTab() {
@@ -1877,40 +2053,116 @@ function renderSeasonPanel() {
 function resultHTML() {
   const p = state.p, r = state.result;
   if (!r) return prepHTML();
-  let h = `<div class="result">`;
-  h += `<h3>${r.year} 시즌 결산</h3><p class="sub">${esc(r.levelLabel)} · ${esc(r.team)} · ${r.age}세 · ${esc(r.shareLabel)}</p>`;
-  h += `<div class="resultgrid"><div><b>${r.teamWins}-${r.teamLosses}</b><small>팀 성적</small></div><div><b>${r.prevOvr}→${r.newOvr}</b><small>종합 능력 ${r.newOvr >= r.prevOvr ? '+' : ''}${r.newOvr - r.prevOvr}</small></div><div><b>${r.champ ? '🏆 우승' : r.playoff ? '포스트시즌' : Math.round(r.teamWins / r.games * 1000) / 10 + '%'}</b><small>팀 시즌</small></div></div>`;
+  const dOvr = r.newOvr - r.prevOvr;
+  const dCls = dOvr > 0 ? 'up' : dOvr < 0 ? 'down' : 'flat';
+  const dTxt = (dOvr > 0 ? '+' : '') + dOvr;
+  const isPro = r.levelKey === 'KBO' || r.levelKey === 'MLB';
+  const lgName = r.levelKey === 'MLB' ? '메이저리그' : r.levelKey === 'KBO' ? 'KBO 1군' : (r.levelLabel || '리그');
+  let h = `<div class="result v42">`;
+  h += `<div class="rhero">
+    <div class="rk">SEASON FULL TIME</div>
+    <h3>${r.year} 시즌이 끝났어요</h3>
+    <div class="rovr">종합 능력치가 <b>${r.newOvr}</b>이 됐어요 <i class="delta ${dCls}">${dTxt}</i></div>
+    <p class="rsub">${esc(r.levelLabel)} · ${esc(r.team)} · ${r.age}세 · ${esc(r.shareLabel)}</p>
+  </div>`;
+  if (r.godSeason) h += `<div class="godbanner">⚡ 신계 시즌 — 역사에 남을 전설의 한 해</div>`;
+
+  // 이번 시즌 기록 — 2-column rows
+  const rows = [];
+  if (r.b && r.q) rows.push(['출전', `${r.b.gp}경기 (타격) · ${r.q.g}경기 (투구)`]);
+  else if (r.b) rows.push(['출전', `${r.b.gp}경기`]);
+  else if (r.q) rows.push(['출전', `${r.q.g}경기${r.q.gs ? ' · 선발 ' + r.q.gs : ''}`]);
   if (r.b) {
-    h += `<div class="resultgrid"><div><b>${f3(r.b.avg)}</b><small>타율</small></div><div><b>${r.b.hr}</b><small>홈런</small></div><div><b>${r.b.rbi}</b><small>타점</small></div></div>
-      <p>${r.b.gp}경기 · ${r.b.h}안타 · ${r.b.r}득점 · ${r.b.sb}도루 · OBP ${f3(r.b.obp)} · SLG ${f3(r.b.slg)} · OPS ${f3(r.b.ops)}</p>`;
+    rows.push(['타율', f3(r.b.avg)]);
+    rows.push(['홈런', `${r.b.hr}개`]);
+    rows.push(['타점', `${r.b.rbi}점`]);
+    rows.push(['도루', `${r.b.sb}개`]);
+    rows.push(['출루율 · 장타율', `${f3(r.b.obp)} · ${f3(r.b.slg)}`]);
   }
   if (r.q) {
-    h += `<div class="resultgrid"><div><b>${r.q.era.toFixed(2)}</b><small>ERA</small></div><div><b>${r.q.w}승 ${r.q.l}패</b><small>승패</small></div><div><b>${r.q.so}</b><small>탈삼진</small></div></div>
-      <p>${r.q.g}경기 ${r.q.gs ? r.q.gs + '선발 ' : ''}· ${r.q.ip}이닝 · WHIP ${r.q.whip.toFixed(2)} · ${r.q.sv}세이브</p>`;
+    rows.push(['승 · 패', `${r.q.w}승 ${r.q.l}패`]);
+    rows.push(['평균자책점', r.q.era.toFixed(2)]);
+    rows.push(['탈삼진', `${r.q.so}개`]);
+    rows.push(['이닝 · WHIP', `${r.q.ip}이닝 · ${r.q.whip.toFixed(2)}`]);
+    rows.push(['세이브', `${r.q.sv}개`]);
   }
-  if (r.awards.length) h += `<div class="awards">${r.awards.map(a => `<span class="award ${/만장일치/.test(a) ? 'mega' : ''}">${esc(a)}</span>`).join('')}</div>`;
-  else h += `<p class="muted">수상 없음 — 다음 시즌을 노린다.</p>`;
-  if (r.camp) h += `<p class="muted">캠프: ${esc(r.camp)}</p>`;
-  if (r.eventOutcome) h += `<p class="muted">${esc(r.eventText)}: ${esc(r.eventOutcome)}</p>`;
-  if (r.clamp) h += `<div class="bigyes"><b>⚡ 승부처 — ${esc(r.clamp.highlight)}</b><br>${esc(r.clamp.fx)}</div>`;
-  if (r.injuryNote) h += `<p class="muted">🩹 ${esc(r.injuryNote)}</p>`;
+  rows.push(['종합 능력치', `${r.prevOvr} → ${r.newOvr} <i class="delta ${dCls}">${dTxt}</i>`]);
+  h += `<div class="rsec"><div class="rsh">이번 시즌 기록</div><div class="kvlist">` +
+    rows.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${v}</b></div>`).join('') + `</div></div>`;
+
+  // 대회 결과 — one competition per row
+  const comps = [];
+  if (isPro) {
+    let res, cls = '';
+    if (r.champ) { res = '우승'; cls = 'win'; }
+    else if (r.playoff) { res = '포스트시즌'; }
+    else res = Math.round(r.teamWins / r.games * 100) + '%';
+    comps.push(['🏟', lgName + ' 정규시즌', `${r.team} · ${r.games}경기 · ${r.teamWins}승 ${r.teamLosses}패`, res, cls]);
+  } else {
+    comps.push(['🏟', lgName, `${r.team} · ${r.games}경기 · ${r.teamWins}승 ${r.teamLosses}패`, r.champ ? '우승' : '시즌 완료', r.champ ? 'win' : '']);
+  }
+  let finSafe = null, finMy = null, finOpp = null;
+  if (r.final) {
+    finSafe = sanitizeFinal(r.final, p.position !== 'pitcher');
+    const fg0 = finSafe.games || [];
+    finMy = Number.isFinite(seriesNum(finSafe.my)) ? finSafe.my : fg0.filter(g => g && g.win).length;
+    finOpp = Number.isFinite(seriesNum(finSafe.oppW)) ? finSafe.oppW : (Number.isFinite(seriesNum(finSafe.oppWins)) ? finSafe.oppWins : fg0.filter(g => g && !g.win).length);
+    comps.push(['🏆', finSafe.name || '결승', `vs ${finSafe.opp} · ${finMy}승 ${finOpp}패`, finSafe.champ ? '우승' : '준우승', finSafe.champ ? 'win' : '']);
+  }
+  if (r.nationalNote) {
+    const won = /우승/.test(r.nationalNote);
+    comps.push(['🌏', 'WBC 국가대표', won ? '대한민국 대표팀' : '대한민국 대표팀 · 4강 탈락', won ? '우승' : '4강', won ? 'win' : '']);
+  }
+  h += `<div class="rsec"><div class="rsh">대회 결과</div><div class="complist">` +
+    comps.map(([ic, nm, sub, res, cls]) => `<div class="comprow"><span class="compic">${ic}</span><div class="compinfo"><b>${esc(nm)}</b><small>${esc(sub)}</small></div><span class="compres ${cls}">${esc(res)}</span></div>`).join('') + `</div></div>`;
+
+  // 수상
+  h += `<div class="rsec"><div class="rsh">수상</div>` + (r.awards.length
+    ? `<div class="awards">${r.awards.map(a => `<span class="award ${/만장일치/.test(a) ? 'mega' : ''}">${esc(cleanLegacyText(a))}</span>`).join('')}</div>`
+    : `<p class="muted">수상 없음 — 다음 시즌을 노린다.</p>`) + `</div>`;
+
+  // 능력치 변화
+  const diffs = Object.entries((r.growth && r.growth.diffs) || {});
+  if (diffs.length) h += `<div class="rsec"><div class="rsh">능력치 변화</div><div class="kvlist">` +
+    diffs.map(([k, v]) => `<div class="kv"><span>${esc(SKILL[k] || k)}</span><b><i class="delta ${v > 0 ? 'up' : 'down'}">${v > 0 ? '+' : ''}${v}</i></b></div>`).join('') + `</div></div>`;
+
+  // 결승 카드 (3-column scoreboard + diamond + 별도 경기별 기록 카드)
+  if (finSafe) {
+    const f = finSafe;
+    const emblem = nm => `<span class="emb">${esc(String(nm || '?').trim().slice(0, 1))}</span>`;
+    const dia = '<svg class="fdiamond" viewBox="0 0 120 112" aria-hidden="true"><rect width="120" height="112" rx="14" fill="#e9f4ea"/><path d="M60 100 L14 58 Q60 22 106 58 Z" fill="#bfe3c2"/><path d="M60 96 L24 60 L60 38 L96 60 Z" fill="#d8b384"/><path d="M60 88 L36 62 L60 48 L84 62 Z" fill="#bfe3c2"/><ellipse cx="60" cy="66" rx="6" ry="2.6" fill="#c99b6a"/><rect x="57" y="64" width="6" height="2" rx="1" fill="#fff"/><polygon points="60,99 54,94 60,90 66,94" fill="#fff"/><polygon points="24,59 18,61 24,65 30,61" fill="#fff"/><polygon points="96,59 90,61 96,65 102,61" fill="#fff"/><polygon points="60,35 54,37 60,41 66,37" fill="#fff"/><circle cx="44" cy="78" r="3.2" fill="#2563eb"/><circle cx="76" cy="46" r="3.2" fill="#c0392b"/></svg>';
+    h += `<div class="finalecard">
+      <div class="fbhead"><span class="fbchip">🏆 ${esc(f.name || '결승')}</span><span class="fbfull">FULL TIME</span></div>
+      <h3>${esc(f.name || '결승')} · ${f.champ ? '우승!' : '준우승'}</h3>
+      <div class="fbscore">
+        <div class="fbside">${emblem(r.team)}<b>${esc(r.team)}</b></div>
+        <div class="fbmid"><div class="fbnum">${finMy} : ${finOpp}</div><div class="fbsub">${f.champ ? '우승' : '준우승'} · 7전 4선승제</div></div>
+        <div class="fbside">${emblem(f.opp)}<b>${esc(f.opp)}</b></div>
+      </div>
+      ${dia}
+      <div class="fbstatus">${f.champ ? '🏆 마지막 아웃카운트! 우승이 확정됐습니다.' : '아쉽게 준우승 — 다음 시즌에 다시 도전합니다.'}</div>
+      ${f.mvp ? `<div class="awards" style="justify-content:center"><span class="award mega">🏅 ${esc(f.name || '결승')} MVP</span></div>` : ''}
+    </div>`;
+    h += `<div class="rsec fbgames"><div class="rsh">경기별 기록</div>` + (f.games || []).map(g =>
+      `<div class="fbgame"><div class="fbl"><span class="gno">${g.no}차전</span><span class="gres ${g.win ? 'w' : 'l'}">${g.win ? '승' : '패'}</span><span class="gscore">${g.score[0]} : ${g.score[1]}</span></div><p>${esc(g.hero)}</p></div>`).join('') + `</div>`;
+  }
+
+  // 캠프 · 시즌 사건 — 별도 카드
+  const notes = [];
+  if (r.camp) notes.push(['🏕', '스프링캠프', r.camp]);
+  if (r.eventOutcome) notes.push(['📰', r.eventText || '시즌 중 사건', r.eventOutcome]);
+  if (r.clamp) notes.push(['⚡', '승부처', `${r.clamp.highlight} — ${r.clamp.fx}`]);
+  if (r.injuryNote) notes.push(['🩹', '부상', r.injuryNote]);
+  if (notes.length) h += `<div class="rsec"><div class="rsh">캠프 · 시즌 사건</div><div class="complist">` +
+    notes.map(([ic, t, d]) => `<div class="comprow"><span class="compic">${ic}</span><div class="compinfo"><b>${esc(t)}</b><small>${esc(d)}</small></div></div>`).join('') + `</div></div>`;
+
   if (r.promoteNote) h += `<div class="bigyes">📣 ${esc(r.promoteNote)}</div>`;
   if (r.ceremony) h += `<div class="bigyes"><b>🏆 ${esc(r.ceremony)}</b></div>`;
   if (r.nationalNote) h += `<div class="bigyes">🌏 ${esc(r.nationalNote)}</div>`;
-  if (r.growth && Object.keys(r.growth.diffs || {}).length) {
-    const d = Object.entries(r.growth.diffs).map(([k, v]) => `${SKILL[k]} ${v > 0 ? '+' : ''}${v}`).join(' · ');
-    h += `<p class="muted">성장: ${esc(d)}</p>`;
-  }
-  if (r.final) {
-    const f = r.final;
-    const dia = '<svg class="fdiamond" viewBox="0 0 120 112" aria-hidden="true"><rect width="120" height="112" rx="14" fill="#e9f4ea"/><path d="M60 100 L14 58 Q60 22 106 58 Z" fill="#bfe3c2"/><path d="M60 96 L24 60 L60 38 L96 60 Z" fill="#d8b384"/><path d="M60 88 L36 62 L60 48 L84 62 Z" fill="#bfe3c2"/><ellipse cx="60" cy="66" rx="6" ry="2.6" fill="#c99b6a"/><rect x="57" y="64" width="6" height="2" rx="1" fill="#fff"/><polygon points="60,99 54,94 60,90 66,94" fill="#fff"/><polygon points="24,59 18,61 24,65 30,61" fill="#fff"/><polygon points="96,59 90,61 96,65 102,61" fill="#fff"/><polygon points="60,35 54,37 60,41 66,37" fill="#fff"/><circle cx="44" cy="78" r="3.2" fill="#2563eb"/><circle cx="76" cy="46" r="3.2" fill="#c0392b"/></svg>';
-    h += `<div class="finalebox"><div class="fbname">${f.champ ? '🏆 CHAMPIONS · FULL TIME' : 'FINAL · FULL TIME'}</div>` +
-      `<h3>${esc(f.name)} · ${f.champ ? '우승!' : '준우승'}</h3>` + dia +
-      `<div class="score">WIN ${f.my} : ${f.oppW}</div><div class="vs">vs ${esc(f.opp)} (7전 4선승제)</div>` +
-      `<p>${esc(f.hero)}</p>` + (f.games || []).map(g => `<div class="row" style="text-align:left"><span>${g.no}차전 ${g.win ? '승' : '패'}</span><strong>${g.score[0]} : ${g.score[1]}<br><small>${esc(g.hero)}</small></strong></div>`).join('') + `${f.mvp ? `<div class="awards"><span class="award mega">🏅 ${esc(f.name)} MVP</span></div>` : ''}</div>`;
-  }
+
+  // 언론 · 팬 반응 — 별도 카드
   if (r.reactions && r.reactions.length) {
-    h += `<h3>언론·팬 반응</h3>` + r.reactions.map(x => `<div class="news ${x.kind === 'fan' ? 'fan' : ''}"><p>${esc(x.text)}</p></div>`).join('');
+    h += `<div class="rsec"><div class="rsh">언론 · 팬 반응</div>` + r.reactions.map(x => `<div class="news ${x.kind === 'fan' ? 'fan' : ''}"><p>${esc(x.text)}</p></div>`).join('') + `</div>`;
   }
   if (r.routeOutcome) h += `<div class="bigyes">${esc(r.routeOutcome)}</div>`;
   if (r.faOutcome) h += `<div class="bigyes">${esc(r.faOutcome)}</div>`;
@@ -1986,15 +2238,19 @@ function renderEnding() {
   const era = t.ip ? (t.er * 9 / t.ip).toFixed(2) : '—';
   const batted = t.ab > 0, pitched = t.ip > 0;
   const awardsAll = Array.from(new Set(p.trophies));
+  const clubs = {}; p.hist.forEach(x => { if (x && x.team) clubs[x.team] = (clubs[x.team] || 0) + 1; });
+  const clubLine = Object.entries(clubs).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, k]) => `${n} ${k}시즌`).join(' · ');
+  const av = avatarSVG(p.avatarIdx != null ? p.avatarIdx : (p.avatar != null ? p.avatar : p.name));
+  const maxSal = p.maxSalary || p.salary || 0;
   let h = `<div class="endingwrap">
     <div class="headline"><div class="tag">CAREER CARD · END OF AN ERA</div>
       <h1>${esc(p.name)}의 야구 인생</h1>
-      <p>은퇴 · ${p.age}세 · ${p.year}년</p></div>
+      <p>은퇴 · ${p.age}세 · ${p.year}년 · ${t.seasons}시즌</p></div>
     <div class="endingcard">
-      <div class="eavatar">${p.avatarIdx != null ? avatarSVG(p.avatarIdx) : '⚾'}</div>
+      <div class="eavatar">${av}</div>
       <span class="endingbadge">${esc(tr.en)}</span>
       <h1>${esc(tr.name)}</h1>
-      <p class="ename">${esc(p.nation)} · ${esc(p.position === 'two' ? '투타겸업' : p.position === 'pitcher' ? '투수' : '야수')} · ${esc(p.arch || '')}</p>
+      <p class="ename">${esc(p.nation)} · ${esc(p.hand || '')} · ${esc(p.position === 'two' ? '투타겸업' : p.position === 'pitcher' ? '투수' : '야수')}${p.role && p.role !== (p.position === 'two' ? '투타겸업' : '') ? ' · ' + esc(p.role) : ''}${p.number != null ? ' · #' + p.number : ''}</p>
       <p class="ename" style="margin-top:4px">별명 · “${esc(careerNickname(p))}”</p>
       <p class="muted" style="margin-top:8px">${esc(tr.desc)}</p>
       <div class="endinggrid">
@@ -2005,7 +2261,9 @@ function renderEnding() {
       </div>
       ${batted ? `<div class="endinggrid"><div><b>${avg}</b><small>통산 타율</small></div><div><b>${t.hr}</b><small>홈런</small></div><div><b>${t.rbi}</b><small>타점</small></div><div><b>${t.sb}</b><small>도루</small></div></div>` : ''}
       ${pitched ? `<div class="endinggrid"><div><b>${t.w}</b><small>승</small></div><div><b>${era}</b><small>ERA</small></div><div><b>${t.so}</b><small>탈삼진</small></div><div><b>${t.sv}</b><small>세이브</small></div></div>` : ''}
-      <div class="awards">${awardsAll.length ? awardsAll.map(a => `<span class="award ${/만장일치|명예의 전당|월드시리즈/.test(a) ? 'mega' : ''}">${esc(a)}</span>`).join('') : '<span class="muted">트로피 없음</span>'}</div>
+      <div class="endinggrid"><div><b>${p.number != null ? '#' + p.number : '—'}</b><small>등번호</small></div><div><b>${t.natTitles || 0}회</b><small>국가대표 우승</small></div><div><b>${maxSal ? moneyText(p, maxSal) : '—'}</b><small>최고 연봉</small></div><div><b>${t.mvp} · ${t.ballon}</b><small>MVP · 만장</small></div></div>
+      ${clubLine ? `<div class="eclubs"><b>🏟️ 뛰었던 구단</b><span>${esc(clubLine)}</span></div>` : ''}
+      <div class="awards">${awardsAll.length ? awardsAll.map(a => `<span class="award ${/만장일치|명예의 전당|월드시리즈|한국시리즈|WBC/.test(a) ? 'mega' : ''}">${esc(a)}</span>`).join('') : '<span class="muted">트로피 없음</span>'}</div>
       <h3>인생 이야기</h3>
       <div class="storyline">${p.story.map(s => `<div class="sy">${s.year} · ${s.age}세</div><p>${esc(s.text)}</p>`).join('')}</div>
       <div class="actions">
@@ -2111,7 +2369,7 @@ function handleOp(op, ds) {
       toast(`${team}(으)로 이적 완료!`);
     }
   }
-  else if (op === 'salary') { p.salary = 10000000; p.contract = Math.max(p.contract, 5); toast('연봉 1,000억 원 💰'); }
+  else if (op === 'salary') { p.salary = 10000000; p.maxSalary = Math.max(p.maxSalary || 0, p.salary); p.contract = Math.max(p.contract, 5); toast('연봉 1,000억 원 💰'); }
   else if (op === 'callup') { if (p.phase !== 'retired') { p.phase = 'pro'; if (p.league !== 'MLB') p.league = 'KBO'; p.team = KBO_TEAMS.some(t => t[0] === p.team) || MLB_TEAMS.some(t => t[0] === p.team) ? p.team : KBO_TEAMS[0][0]; p.level = 3; p.levelName = p.league === 'MLB' ? '메이저리그' : '1군'; p.rookieFlag = true; p.contract = Math.max(p.contract, 3); if (!p.salary) p.salary = p.league === 'MLB' ? 60000 : 5000; toast('콜업! ' + p.levelName); } }
   else if (op === 'national') { p.trophies.push(`${p.year} 국가대표 · WBC 우승`); p.totals.natTitles = (p.totals.natTitles || 0) + 1; p.militaryExempt = true; story(`${p.year}년 국가대표로 태극마크를 달고 금메달을 목에 걸었다! (병역 면제)`); toast('국가대표 발탁 + 금메달! 병역 면제'); }
   else if (op === 'tMvp') { p.totals.mvp++; p.totals.awards++; p.trophies.push(`${p.year} 리그 MVP`); toast('MVP +1 👑'); }
@@ -2149,42 +2407,61 @@ function renderAdminPanel() {
   ].map(([k, v]) => `<div class="adrow"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`).join('');
   el.classList.remove('hidden');
   el.innerHTML = `<div class="panelhead"><h2>⚡ 관리자 OP 패널</h2><button class="dark tiny" data-action="adminLock">잠그기</button></div>
-  <div class="pills"><span class="pill gold">신계 시즌 ${state.god.season ? 'ON' : 'OFF'}</span><span class="pill">노화 면역 ${state.god.noAging ? 'ON' : 'OFF'}</span><span class="pill">부상 면역 ${state.god.injuryImmune ? 'ON' : 'OFF'}</span>${p.militaryExempt ? '<span class="pill green">병역 면제</span>' : ''}</div>
-
-  <h3>전체 능력치 직접 조작 (12종)</h3>
-  <div class="adtable">${BAT_KEYS.map(statRow).join('')}${PIT_KEYS.map(statRow).join('')}</div>
-  <div class="oppicks">
-    <button data-op="stat99">올스탯 99 (OVR 99)</button><button data-op="stat10">전 능력치 +10</button>
-    <button data-op="stat20">전 능력치 +20</button><button data-op="cond100">컨디션 100 · 피로 0</button>
-    <button data-op="trust100">신뢰·인기·사기 100</button><button data-op="immune">부상 면역 ${state.god.injuryImmune ? '끄기' : '켜기'}</button>
-    <button data-op="godseason">신계 시즌 ${state.god.season ? '끄기' : '확정'}</button><button data-op="naging">노화 면역 ${state.god.noAging ? '끄기' : '켜기'}</button>
-    <button data-op="rejuvenate">회춘 (-5살)</button><button data-op="salary">연봉 MAX (1,000억)</button>
+  <div class="panel">
+    <h2>⚡ 치트 토글</h2>
+    <div class="pills"><span class="pill gold">신계 시즌 ${state.god.season ? 'ON' : 'OFF'}</span><span class="pill">노화 면역 ${state.god.noAging ? 'ON' : 'OFF'}</span><span class="pill">부상 면역 ${state.god.injuryImmune ? 'ON' : 'OFF'}</span>${p.militaryExempt ? '<span class="pill green">병역 면제</span>' : ''}</div>
+    <div class="oppicks">
+      <button data-op="godseason">신계 시즌 ${state.god.season ? '끄기' : '확정'}</button><button data-op="naging">노화 면역 ${state.god.noAging ? '끄기' : '켜기'}</button>
+      <button data-op="immune">부상 면역 ${state.god.injuryImmune ? '끄기' : '켜기'}</button><button data-op="cond100">컨디션 100 · 피로 0</button>
+      <button data-op="trust100">신뢰·인기·사기 100</button><button data-op="rejuvenate">회춘 (-5살)</button>
+    </div>
   </div>
 
-  <h3>이적 · 콜업 · 국가대표</h3>
-  <div class="opsrow"><select id="opTeam" aria-label="이적할 팀">${opts}</select><button data-op="transfer">이적</button></div>
-  <div class="oppicks"><button data-op="callup">1군 / MLB 콜업</button><button data-op="national">국가대표 발탁 + 금메달</button></div>
-
-  <h3>트로피 즉시 추가</h3>
-  <div class="oppicks">
-    <button data-op="tMvp">MVP +1</button><button data-op="tGg">골든글러브 +1</button>
-    <button data-op="tTitle">우승 +1</button><button data-op="tBallon">만장일치 MVP +1</button>
+  <div class="panel">
+    <h2>타격 능력치 (6종)</h2>
+    <div class="adtable">${BAT_KEYS.map(statRow).join('')}</div>
   </div>
 
-  <h3>선수 내부 정보 (숨김 값 포함)</h3>
-  <div class="adtable">${internals}</div>
+  <div class="panel">
+    <h2>투구 능력치 (6종)</h2>
+    <div class="adtable">${PIT_KEYS.map(statRow).join('')}</div>
+  </div>
 
-  <h3>리그 팀 전력표 (KBO · MLB)</h3>
-  <div class="adtable small">${teamTable}</div>
+  <div class="panel">
+    <h2>빠른 성장 · 연봉</h2>
+    <div class="oppicks">
+      <button data-op="stat99">올스탯 99 (OVR 99)</button><button data-op="stat10">전 능력치 +10</button>
+      <button data-op="stat20">전 능력치 +20</button><button data-op="salary">연봉 MAX (1,000억)</button>
+    </div>
+  </div>
 
-  <h3>시즌 기록 자세히 · 원시 데이터</h3>
-  <details class="adjson"><summary>시즌별 기록 펼쳐 보기</summary>
-    ${p.hist.length ? p.hist.slice().reverse().map(h => `<div class="row"><span>${h.year} · ${esc(h.level)} · ${esc(h.team)}</span><strong>OVR ${h.ovr}</strong></div>`).join('') : '<p class="muted">기록 없음</p>'}
-  </details>
-  <details class="adjson"><summary>state JSON 펼쳐 보기</summary>
-    <pre>${esc(JSON.stringify({ p, focus: state.focus, god: state.god, result: state.result, pending: state.pending && state.pending.kind }) )}</pre>
-    <button class="dark tiny wide" data-action="copyJson">JSON 크게 보기 · 복사</button>
-  </details>`;
+  <div class="panel">
+    <h2>구단 이적 · 국가대표</h2>
+    <div class="opsrow"><select id="opTeam" aria-label="이적할 팀">${opts}</select><button data-op="transfer">이적</button></div>
+    <div class="oppicks"><button data-op="callup">1군 / MLB 콜업</button><button data-op="national">국가대표 발탁 + 금메달</button></div>
+    <h2 style="margin-top:12px">트로피 즉시 추가</h2>
+    <div class="oppicks">
+      <button data-op="tMvp">MVP +1</button><button data-op="tGg">골든글러브 +1</button>
+      <button data-op="tTitle">우승 +1</button><button data-op="tBallon">만장일치 MVP +1</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>리그 팀 전력표 (KBO · MLB)</h2>
+    <div class="adtable small">${teamTable}</div>
+  </div>
+
+  <div class="panel">
+    <h2>내부값 · JSON (숨김 값 포함)</h2>
+    <div class="adtable">${internals}</div>
+    <details class="adjson"><summary>시즌별 기록 펼쳐 보기</summary>
+      ${p.hist.length ? p.hist.slice().reverse().map(h => `<div class="row"><span>${h.year} · ${esc(h.level)} · ${esc(h.team)}</span><strong>OVR ${h.ovr}</strong></div>`).join('') : '<p class="muted">기록 없음</p>'}
+    </details>
+    <details class="adjson"><summary>state JSON 펼쳐 보기</summary>
+      <pre>${esc(JSON.stringify({ p, focus: state.focus, god: state.god, result: state.result, pending: state.pending && state.pending.kind }) )}</pre>
+      <button class="dark tiny wide" data-action="copyJson">JSON 크게 보기 · 복사</button>
+    </details>
+  </div>`;
 }
 
 /* ================= delegated events ================= */

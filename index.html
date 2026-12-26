@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0b0f">
+<meta name="theme-color" content="#f2f4f8">
 <meta name="description" content="벤치에서 메이저리그까지 — 고교 1학년 벤치 끝자리에서 시작해 KBO·MLB·국가대표·명예의 전당까지 노리는 야구 커리어 시뮬레이션 게임">
 <title>벤치에서 메이저리그까지</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div id="app">
@@ -113,7 +113,9 @@
       <div class="panel"><h2>집중 육성</h2><div id="focusPanel"></div></div>
     </div>
     <div id="tab-records" class="tabpane hidden">
-      <div class="panel"><h2>프로 통산 기록</h2><div id="careerTotals"></div></div>
+      <div class="panel"><h2>커리어 기록</h2><div id="careerTotals"></div></div>
+      <div class="panel" id="recClubsPanel"><h2>뛰었던 구단</h2><div id="recClubs"></div></div>
+      <div class="panel" id="recAwardsPanel"><h2>수상 내역</h2><div id="recAwards"></div></div>
       <div class="panel"><h2>시즌별 기록</h2><div id="history"></div></div>
     </div>
     <div id="tab-legacy" class="tabpane hidden">
@@ -133,6 +135,6 @@
 
 <div class="modalbg" id="modalBg"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="game.js?v=5"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>
