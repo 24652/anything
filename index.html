@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a0b0f">
 <meta name="description" content="벤치에서 메이저리그까지 — 고교 1학년 벤치 끝자리에서 시작해 KBO·MLB·국가대표·명예의 전당까지 노리는 야구 커리어 시뮬레이션 게임">
 <title>벤치에서 메이저리그까지</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="app">
@@ -72,8 +72,8 @@
       <div class="tile"><div class="ico">🎯</div><div><b>매 시즌이 선택</b><p>스프링캠프, 시즌 중 사건, 승부처. 선택에 따라 커리어가 갈립니다.</p></div></div>
       <div class="tile"><div class="ico">🏆</div><div><b>명예의 전당까지</b><p>골든글러브·사이영상·MVP를 넘어 명예의 전당과 월드시리즈 MVP까지.</p></div></div>
     </div>
-    <footer>벤치에서 메이저리그까지 — 독립 제작 야구 커리어 시뮬레이션<br>진행 데이터는 이 기기의 브라우저(localStorage)에만 저장됩니다. · <span id="verTap" class="ver">v1.0</span></footer>
     <div class="cta-dock"><div class="cta-dock-inner"><button data-action="new">새로운 인생 시작하기</button></div></div>
+    <footer>벤치에서 메이저리그까지 — 독립 제작 야구 커리어 시뮬레이션<br>진행 데이터는 이 기기의 브라우저(localStorage)에만 저장됩니다. · <span id="verTap" class="ver">v1.0</span></footer>
   </section>
 
   <!-- ============ CREATE ============ -->
@@ -85,11 +85,12 @@
   <section id="game" class="screen">
     <div class="headline" id="careerHeader"></div>
     <div class="ticker" aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
-    <div class="tabs" id="tabs">
-      <button class="active" data-tab="career">커리어</button>
-      <button data-tab="ability">능력치</button>
-      <button data-tab="records">기록실</button>
-      <button data-tab="legacy">명예</button>
+    <div class="tabs" id="tabs" role="tablist">
+      <button class="active" data-tab="career" data-scroll="top">홈</button>
+      <button data-tab="career" data-scroll="newsFeed">반응</button>
+      <button data-tab="career" data-scroll="seasonPanel">시즌</button>
+      <button data-tab="ability">선수</button>
+      <button data-tab="records">기록</button>
     </div>
     <div id="tab-career" class="tabpane">
       <div class="cols">
@@ -129,6 +130,6 @@
 
 <div class="modalbg" id="modalBg"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="game.js"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>

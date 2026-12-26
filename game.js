@@ -1591,7 +1591,7 @@ function loadSlot(i) {
   slot = i; state = s.state;
   if (!state.focus) state.focus = ['contact', 'power'];
   if (!state.god) state.god = { season: false, noAging: false, injuryImmune: false };
-  if (state.admin == null) state.admin = !!adminDefault;
+  if (adminDefault) state.admin = true; else if (state.admin == null) state.admin = false;
   if (!state.p.totals.ballon) { /* tolerant for older saves */ }
   if (state.pending && state.pending.kind === 'clutchDone') state.pending.shown = true;
   renderGame(); showScreen('game');
@@ -1944,7 +1944,7 @@ function renderGame() {
   renderHeader(); renderIdentity(); renderSeasonPanel(); renderMiniSkills(); renderCoach(); renderNews();
   renderAbilityTab(); renderRecordsTab(); renderLegacyTab(); renderAdminPanel();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  ['career', 'ability', 'records', 'legacy'].forEach(t => { const el = $('tab-' + t); if (el) el.classList.toggle('hidden', t !== tab); });
+  ['career', 'ability', 'records', 'legacy'].forEach(t => { const el = $('tab-' + t); if (el) el.classList.toggle('hidden', !(t === tab || (tab === 'records' && t === 'legacy'))); });
 }
 
 /* ================= render: ending ================= */
@@ -2157,7 +2157,7 @@ function handleClick(e) {
   const newslot = e.target.closest('[data-newslot]');
   if (newslot) { startCreate(Number(newslot.dataset.newslot)); return; }
   const tabBtn = e.target.closest('#tabs button');
-  if (tabBtn) { tab = tabBtn.dataset.tab; renderGame(); scrollTopSoon(); return; }
+  if (tabBtn) { tab = tabBtn.dataset.tab; renderGame(); const sc = tabBtn.dataset.scroll; if (sc && sc !== 'top' && $(sc)) $(sc).scrollIntoView({ block: 'start' }); else scrollTopSoon(); return; }
   // creation controls
   if (e.target.closest('[data-cdback]')) { cdBack(); return; }
   if (e.target.closest('[data-cdnext]')) { cdNext(); return; }
