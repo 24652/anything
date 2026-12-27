@@ -1,28 +1,30 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f2f4f8">
-<meta name="description" content="벤치에서 메이저리그까지 — 고교 1학년 벤치 끝자리에서 시작해 KBO·MLB·국가대표·명예의 전당까지 노리는 야구 커리어 시뮬레이션 게임">
+<meta name="theme-color" content="#0f1116">
+<meta name="description" content="벤치에서 메이저리그까지 v5.0 — 고교 1학년 벤치 끝자리에서 시작해 KBO·MLB·국가대표·명예의 전당까지 노리는 야구 커리어 시뮬레이션 게임">
 <title>벤치에서 메이저리그까지</title>
-<link rel="stylesheet" href="style.css?v=6">
+<script>
+(function(){try{var t=localStorage.getItem('benchToBallon_theme_v1');if(t==='light')document.documentElement.setAttribute('data-theme','light');else document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
+</script>
+<link rel="stylesheet" href="style.css?v=7">
 </head>
-<body>
+<body data-screen="home">
 <div id="app">
   <header class="top">
-    <div class="brand"><div class="brandmark">⚾</div><div>BENCH TO <em>MLB</em></div></div>
+    <div class="brand"><div class="brandmark">⚾</div><div>벤치에서 <em>메이저리그까지</em></div></div>
     <div class="topright">
-      <button class="dark tiny" data-action="save">저장</button>
-      <button class="dark tiny" data-action="home">홈</button>
+      <button class="iconbtn" data-action="themeToggle" aria-label="라이트·다크 테마 전환"><span id="themeIconHome">☀️</span></button>
     </div>
   </header>
 
-  <!-- ============ HOME ============ -->
+  <!-- ============ HOME (슬롯 목록) ============ -->
   <section id="home" class="screen active">
     <div class="hero">
       <div class="eyebrow">FROM BENCH TO THE MAJORS · BASEBALL</div>
-      <h1>벤치에서<br><span>메이저리그까지.</span> <em class="edition">야구편</em></h1>
+      <h1>벤치에서<br><span>메이저리그까지.</span></h1>
       <p class="lead">고교 1학년, 벤치 끝자리에서 시작합니다. 한 시즌의 활약과 선택이 쌓여 커리어가 돼요. 데뷔, 첫 홈런, 우승, 그리고 <b>메이저리그</b> 무대와 명예의 전당까지 도전해 보세요.</p>
       <ol class="ladder" aria-label="커리어 5단계">
         <li>1. 벤치</li><li>2. 주전</li><li>3. KBO</li><li>4. MLB</li><li>5. 명예의 전당</li>
@@ -69,11 +71,11 @@
     </div>
     <div class="tiles">
       <div class="tile"><div class="ico">🎓</div><div><b>고교 → 프로 → MLB</b><p>고교 대회, KBO 신인 드래프트, 대학, 마이너리그, 1군, 그리고 메이저리그까지.</p></div></div>
-      <div class="tile"><div class="ico">🎯</div><div><b>매 시즌이 선택</b><p>스프링캠프, 시즌 중 사건, 승부처. 선택에 따라 커리어가 갈립니다.</p></div></div>
+      <div class="tile"><div class="ico">⚡</div><div><b>시즌이 저절로 흐릅니다</b><p>진행을 누르면 시즌이 자동으로 달리고, 결산과 전환점만 골라 주면 돼요.</p></div></div>
       <div class="tile"><div class="ico">🏆</div><div><b>명예의 전당까지</b><p>골든글러브·사이영상·MVP를 넘어 명예의 전당과 월드시리즈 MVP까지.</p></div></div>
     </div>
     <div class="cta-dock"><div class="cta-dock-inner"><button data-action="new">새로운 인생 시작하기</button></div></div>
-    <footer>벤치에서 메이저리그까지 — 독립 제작 야구 커리어 시뮬레이션<br>진행 데이터는 이 기기의 브라우저(localStorage)에만 저장됩니다. · <span id="verTap" class="ver">v1.0</span></footer>
+    <footer>벤치에서 메이저리그까지 v5.0 — 독립 제작 야구 커리어 시뮬레이션<br>진행 데이터는 이 기기의 브라우저(localStorage)에만 저장됩니다. · <span id="verTap" class="ver">v5.0</span></footer>
   </section>
 
   <!-- ============ CREATE ============ -->
@@ -83,58 +85,40 @@
 
   <!-- ============ GAME ============ -->
   <section id="game" class="screen">
-    <div class="headline" id="careerHeader"></div>
-    <div class="ticker" aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
-    <div class="tabs" id="tabs" role="tablist">
-      <button class="active" data-nav="home" data-tab="career" data-scroll="top">홈</button>
-      <button data-nav="feed" data-tab="career" data-scroll="newsFeed">반응</button>
-      <button data-nav="season" data-tab="career" data-scroll="seasonPanel">시즌</button>
-      <button data-nav="ability" data-tab="ability">선수</button>
-      <button data-nav="records" data-tab="records">기록</button>
-      <button data-nav="admin" data-tab="admin" id="navAdmin" class="hidden">관리</button>
-    </div>
-    <div id="tab-career" class="tabpane">
-      <div class="cols">
-        <div class="col-main">
-          <div class="panel" id="identityPanel"></div>
-          <div class="panel" id="seasonPanel"></div>
-        </div>
-        <div class="col-side">
-          <div class="panel"><h2>주요 능력치</h2><div id="miniSkills"></div></div>
-          <div class="panel"><h2>감독의 평가</h2><div id="coachPanel"></div></div>
-          <div class="panel"><h2>야구 소식</h2><div id="newsFeed"></div></div>
-        </div>
+    <header class="ghead" id="gHead">
+      <div class="gtitle"><h1 id="gTitle">벤치에서 메이저리그까지</h1><div class="gsub" id="gSub"></div></div>
+      <div class="gicons">
+        <button class="iconbtn" data-action="themeToggle" aria-label="라이트·다크 테마 전환"><span id="themeIcon">☀️</span></button>
+        <button class="iconbtn" data-action="openSettings" aria-label="설정">⚙️</button>
       </div>
-    </div>
-    <div id="tab-ability" class="tabpane hidden">
-      <div class="panel"><h2>타격 능력</h2><div id="batSkills"></div></div>
-      <div class="panel"><h2>투수 능력</h2><div id="pitSkills"></div></div>
-      <div class="panel"><h2>성장 리포트</h2><div id="growthPanel"></div></div>
-      <div class="panel"><h2>집중 육성</h2><div id="focusPanel"></div></div>
-    </div>
-    <div id="tab-records" class="tabpane hidden">
-      <div class="panel"><h2>커리어 기록</h2><div id="careerTotals"></div></div>
-      <div class="panel" id="recClubsPanel"><h2>뛰었던 구단</h2><div id="recClubs"></div></div>
-      <div class="panel" id="recAwardsPanel"><h2>수상 내역</h2><div id="recAwards"></div></div>
-      <div class="panel"><h2>시즌별 기록</h2><div id="history"></div></div>
-    </div>
-    <div id="tab-legacy" class="tabpane hidden">
-      <div class="panel"><h2>커리어 하이라이트</h2><div id="legacyPanel"></div></div>
-      <div class="panel"><h2>은퇴</h2><p class="muted">언제든 은퇴할 수 있습니다. 은퇴하면 통산 기록과 수상 경력을 정리한 커리어 카드와 '인생 이야기'를 만들어 드려요.</p><button class="red wide" data-action="retireAsk">은퇴 선언</button></div>
-    </div>
-    <div id="tab-admin" class="tabpane hidden">
-      <div class="panel" id="adminPanel"></div>
-    </div>
+    </header>
+    <div id="tab-home" class="tabpane"></div>
+    <div id="tab-feed" class="tabpane hidden"></div>
+    <div id="tab-season" class="tabpane hidden"></div>
+    <div id="tab-player" class="tabpane hidden"></div>
+    <div id="tab-records" class="tabpane hidden"></div>
+    <div id="tab-admin" class="tabpane hidden"></div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="주요 화면">
+      <button class="active" data-nav="home" role="tab" aria-label="홈"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 3.5l9 7.7V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>홈</span></button>
+      <button data-nav="feed" role="tab" aria-label="반응"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-5 4v-4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm3 4v2h10V9H7zm0 3.5v2h6v-2H7z" fill-rule="evenodd"/></svg><span>반응</span></button>
+      <button data-nav="season" role="tab" aria-label="시즌"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="6" width="4" height="14" rx="1"/><rect x="16" y="9" width="4" height="11" rx="1"/></svg><span>시즌</span></button>
+      <button data-nav="player" role="tab" aria-label="선수"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg><span>선수</span></button>
+      <button data-nav="records" role="tab" aria-label="기록"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3h3v3a4 4 0 0 1-4 4h-.4A6 6 0 0 1 13 16.8V19h3v2H8v-2h3v-2.2A6 6 0 0 1 8.4 13H8a4 4 0 0 1-4-4V6h3zm0 5H6v1a2 2 0 0 0 1.2 1.8A7 7 0 0 1 7 10zm10 0v-1h-1v1.8A2 2 0 0 0 17 8z" fill-rule="evenodd"/></svg><span>기록</span></button>
+      <button data-nav="admin" id="navAdmin" class="hidden" role="tab" aria-label="관리"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg><span>관리</span></button>
+    </nav>
   </section>
 
   <!-- ============ ENDING ============ -->
   <section id="ending" class="screen">
     <div id="endingRoot"></div>
   </section>
-</div>
 
-<div class="modalbg" id="modalBg"><div class="modal" id="modal"></div></div>
-<div class="toast" id="toast" role="status"></div>
-<script src="game.js?v=6"></script>
+  <!-- full-screen flow: auto progress / season summary / next decisions -->
+  <div id="flow" class="flow hidden" role="dialog" aria-modal="true"></div>
+  <!-- unified bottom-sheet modal -->
+  <div class="modalbg" id="modalBg"><div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="확인"></div></div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+<script src="game.js?v=7"></script>
 </body>
 </html>
